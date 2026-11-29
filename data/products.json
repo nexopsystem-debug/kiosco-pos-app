@@ -283,7 +283,7 @@
     "name": "Flips Caja Chocolate",
     "category": "Galletas",
     "price_usd": 3.5,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_white_p-1795579763295.jpg",
     "is_active": true
   },
@@ -364,7 +364,7 @@
     "name": "Glup Negro 1L",
     "category": "Bebidas",
     "price_usd": 1,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581420415.jpg",
     "is_active": true
   },
@@ -490,7 +490,7 @@
     "name": "Bolibomba Menta",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582510157.jpg",
     "is_active": true
   },
@@ -562,7 +562,7 @@
     "name": "AGOGÓ Azul",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 20,
+    "stock": 18,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408171-1795668300291.jpg",
     "is_active": true
   },
@@ -571,7 +571,7 @@
     "name": "AGOGÓ Verde",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408170-1795668344613.jpg",
     "is_active": true
   },
