@@ -66,7 +66,7 @@
     "id": 19,
     "name": "Cigarros Pall Mall Detallado",
     "category": "Cigarros",
-    "price_usd": 0.3,
+    "price_usd": 0.2,
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_in_product-1795584648166.jpg",
     "is_active": true
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.2,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
