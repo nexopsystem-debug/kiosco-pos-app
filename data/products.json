@@ -507,8 +507,8 @@
     "id": 68,
     "name": "Mentos Menta",
     "category": "Caramelos",
-    "price_usd": 1,
-    "stock": 20,
+    "price_usd": 0.9,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582846805.jpg",
     "is_active": true
   },
