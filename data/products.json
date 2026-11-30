@@ -381,8 +381,8 @@
     "id": 54,
     "name": "Glup Uva Pequeño",
     "category": "Bebidas",
-    "price_usd": 0.8,
-    "stock": 20,
+    "price_usd": 0.9,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_f664b-1795581777314.jpg",
     "is_active": true
   },
