@@ -336,8 +336,8 @@
     "id": 49,
     "name": "Justy Manzana Pequeño",
     "category": "Bebidas",
-    "price_usd": 1,
-    "stock": 20,
+    "price_usd": 0.9,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_4335b-1795581330547.jpg",
     "is_active": true
   },
