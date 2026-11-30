@@ -12,8 +12,8 @@
     "id": 4,
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
-    "price_usd": 0.8,
-    "stock": 24,
+    "price_usd": 0.85,
+    "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
