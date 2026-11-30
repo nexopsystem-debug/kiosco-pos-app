@@ -417,8 +417,8 @@
     "id": 58,
     "name": "Samba",
     "category": "Galletas",
-    "price_usd": 1.2,
-    "stock": 20,
+    "price_usd": 1.5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_099f8-1795582008850.jpg",
     "is_active": true
   },
