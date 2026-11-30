@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 19,
+    "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -535,7 +535,7 @@
     "name": "Club Social",
     "category": "Galletas",
     "price_usd": 0.7,
-    "stock": 10,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408173-1795668076937.jpg",
     "is_active": true
   },
@@ -562,7 +562,7 @@
     "name": "AGOGÓ Azul",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 18,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408171-1795668300291.jpg",
     "is_active": true
   },
@@ -582,6 +582,15 @@
     "price_usd": 3.5,
     "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408180-1795668523495.jpg",
+    "is_active": true
+  },
+  {
+    "id": 77,
+    "name": "Golden Uva 2L",
+    "category": "Bebidas",
+    "price_usd": 2,
+    "stock": 6,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412584-1796069046418.jpg",
     "is_active": true
   }
 ]
