@@ -619,5 +619,14 @@
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412674-1796082977334.jpg",
     "is_active": true
+  },
+  {
+    "id": 81,
+    "name": "Maxcoco",
+    "category": "Galletas",
+    "price_usd": 0.8,
+    "stock": 10,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412677-1796083004763.jpg",
+    "is_active": true
   }
 ]
