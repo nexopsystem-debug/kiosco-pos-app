@@ -525,8 +525,8 @@
     "id": 70,
     "name": "Flips Chocolate Pequeño",
     "category": "Galletas",
-    "price_usd": 1.5,
-    "stock": 19,
+    "price_usd": 0.8,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408179-1795668021531.jpg",
     "is_active": true
   },
