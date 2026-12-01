@@ -972,9 +972,13 @@ app.post('/api/inventory-batches', async (req, res) => {
     let totalItemsCount = 0;
 
     for (const it of items) {
-      const qty = parseInt(it.quantity, 10) || 0;
-      const cost = parseFloat(it.cost_usd) || 0;
-      totalCostUsd += (qty * cost);
+      const packQty = Math.max(1, parseInt(it.pack_qty, 10) || 1);
+      const unitsPerPack = Math.max(1, parseInt(it.units_per_pack, 10) || 1);
+      const qty = parseInt(it.quantity, 10) > 0 ? parseInt(it.quantity, 10) : (packQty * unitsPerPack);
+      const costPerPack = parseFloat(it.cost_per_pack_usd) || 0;
+      const cost = parseFloat(it.cost_usd) > 0 ? parseFloat(it.cost_usd) : (costPerPack > 0 ? parseFloat((costPerPack / unitsPerPack).toFixed(4)) : 0);
+      const subtotalCost = costPerPack > 0 ? (packQty * costPerPack) : (qty * cost);
+      totalCostUsd += subtotalCost;
       totalItemsCount += qty;
     }
 
@@ -986,10 +990,13 @@ app.post('/api/inventory-batches', async (req, res) => {
     const batchId = batchRes.rows[0].id;
 
     for (const it of items) {
-      const qty = parseInt(it.quantity, 10) || 0;
-      const cost = parseFloat(it.cost_usd) || 0;
+      const packQty = Math.max(1, parseInt(it.pack_qty, 10) || 1);
+      const unitsPerPack = Math.max(1, parseInt(it.units_per_pack, 10) || 1);
+      const qty = parseInt(it.quantity, 10) > 0 ? parseInt(it.quantity, 10) : (packQty * unitsPerPack);
+      const costPerPack = parseFloat(it.cost_per_pack_usd) || 0;
+      const cost = parseFloat(it.cost_usd) > 0 ? parseFloat(it.cost_usd) : (costPerPack > 0 ? parseFloat((costPerPack / unitsPerPack).toFixed(4)) : 0);
       const salePrice = parseFloat(it.sale_price_usd) || 0;
-      const subtotalCost = parseFloat((qty * cost).toFixed(2));
+      const subtotalCost = costPerPack > 0 ? parseFloat((packQty * costPerPack).toFixed(2)) : parseFloat((qty * cost).toFixed(2));
       let prodId = it.product_id ? parseInt(it.product_id, 10) : null;
       let prodName = it.product_name || 'Producto';
 
@@ -1014,9 +1021,9 @@ app.post('/api/inventory-batches', async (req, res) => {
       }
 
       await client.query(
-        `INSERT INTO inventory_batch_items (batch_id, product_id, product_name, quantity, cost_usd, sale_price_usd, subtotal_cost_usd)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [batchId, prodId, prodName, qty, cost, salePrice, subtotalCost]
+        `INSERT INTO inventory_batch_items (batch_id, product_id, product_name, quantity, cost_usd, sale_price_usd, subtotal_cost_usd, pack_qty, units_per_pack, cost_per_pack_usd)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [batchId, prodId, prodName, qty, cost, salePrice, subtotalCost, packQty, unitsPerPack, costPerPack]
       );
     }
 
@@ -1050,6 +1057,9 @@ app.get('/api/inventory-batches', async (req, res) => {
                    'id', bi.id,
                    'product_id', bi.product_id,
                    'product_name', bi.product_name,
+                   'pack_qty', bi.pack_qty,
+                   'units_per_pack', bi.units_per_pack,
+                   'cost_per_pack_usd', bi.cost_per_pack_usd,
                    'quantity', bi.quantity,
                    'cost_usd', bi.cost_usd,
                    'sale_price_usd', bi.sale_price_usd,
@@ -1082,6 +1092,82 @@ app.get('/api/inventory-batches', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================
+// TASA OFICIAL BCV EN VIVO CON MULTI-RESPALDO
+// ==========================================
+let cachedBcvRate = {
+  rate: 930.00,
+  source: 'DolarApi Oficial',
+  last_updated: new Date().toISOString()
+};
+
+async function getBcvRateWithFallbacks() {
+  // 1. Primaria: DolarApi Venezuela (https://ve.dolarapi.com/v1/dolares/oficial)
+  try {
+    const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.promedio && parseFloat(data.promedio) > 0) {
+        cachedBcvRate = {
+          rate: parseFloat(data.promedio),
+          source: 'BCV Oficial (DolarApi)',
+          last_updated: data.fechaActualizacion || new Date().toISOString()
+        };
+        return cachedBcvRate;
+      }
+    }
+  } catch (err1) {
+    console.warn('⚠️ Fallo API primaria BCV (DolarApi):', err1.message);
+  }
+
+  // 2. Respaldo Secundario: open.er-api.com
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.rates && data.rates.VES && parseFloat(data.rates.VES) > 0) {
+        cachedBcvRate = {
+          rate: parseFloat(data.rates.VES),
+          source: 'ExchangeRate Open API (VES)',
+          last_updated: new Date().toISOString()
+        };
+        return cachedBcvRate;
+      }
+    }
+  } catch (err2) {
+    console.warn('⚠️ Fallo API secundaria BCV (open.er-api):', err2.message);
+  }
+
+  // 3. Respaldo Terciario: api.exchangerate-api.com
+  try {
+    const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD', { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.rates && data.rates.VES && parseFloat(data.rates.VES) > 0) {
+        cachedBcvRate = {
+          rate: parseFloat(data.rates.VES),
+          source: 'ExchangeRate-API (VES)',
+          last_updated: new Date().toISOString()
+        };
+        return cachedBcvRate;
+      }
+    }
+  } catch (err3) {
+    console.warn('⚠️ Fallo API terciaria BCV:', err3.message);
+  }
+
+  return cachedBcvRate;
+}
+
+app.get('/api/bcv-rate', async (req, res) => {
+  try {
+    const bcvData = await getBcvRateWithFallbacks();
+    res.json({ success: true, ...bcvData });
+  } catch (err) {
+    res.json({ success: true, ...cachedBcvRate, warning: err.message });
   }
 });
 

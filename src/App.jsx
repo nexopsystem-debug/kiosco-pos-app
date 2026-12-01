@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShoppingCart,
+  Calculator,
+  ArrowLeft,
   Plus,
   Minus,
   Trash2,
@@ -200,12 +202,24 @@ export default function App() {
   const [serviceSale, setServiceSale] = useState(null);
   const [recargaForm, setRecargaForm] = useState({
     operator: 'Movistar',
-    targetNumber: '',
-    amountUsd: ''
+    amountBs: ''
   });
   const [avanceForm, setAvanceForm] = useState({
-    customerName: '',
-    amountUsd: ''
+    amountBs: ''
+  });
+
+  // Estados para Tasa Oficial BCV en vivo y Calculadora Rápida en Almacén
+  const [bcvRate, setBcvRate] = useState(930.00);
+  const [bcvSource, setBcvSource] = useState('BCV Oficial');
+  const [bcvLoading, setBcvLoading] = useState(false);
+  const [bcvLastUpdated, setBcvLastUpdated] = useState(null);
+  const [showQuickCalculator, setShowQuickCalculator] = useState(false);
+  const [quickCalc, setQuickCalc] = useState({
+    packCost: '10',
+    currency: 'usd', // 'usd' | 'bs'
+    unitsPerPack: '10',
+    salePriceUnit: '2.20',
+    saleCurrency: 'usd' // 'usd' | 'bs'
   });
 
   // Estados para Registro de Vuelto Entregado
@@ -223,7 +237,7 @@ export default function App() {
     invoice_number: '',
     notes: '',
     items: [
-      { product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }
+      { product_id: '', product_name: '', pack_qty: '1', units_per_pack: '10', quantity: '10', cost_per_pack_usd: '10', cost_usd: '1', sale_price_usd: '2.20' }
     ]
   });
   const [savingBatch, setSavingBatch] = useState(false);
@@ -234,6 +248,61 @@ export default function App() {
     setTimeout(() => {
       setToastMessage('');
     }, 4500);
+  };
+
+  // Consultar Tasa Oficial BCV con múltiples respaldos y fallback en línea
+  const fetchBcvRate = async () => {
+    setBcvLoading(true);
+    try {
+      // 1. Intento por backend propio (con caché y multi-fallback)
+      const res = await fetch('/api/bcv-rate');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.rate > 0) {
+          setBcvRate(parseFloat(data.rate));
+          setBcvSource(data.source || 'BCV Oficial');
+          setBcvLastUpdated(data.timestamp || new Date().toISOString());
+          return;
+        }
+      }
+      throw new Error('Fallback a APIs directas');
+    } catch (err) {
+      // 2. Fallback cliente 1: DolarApi Oficial
+      try {
+        const directRes1 = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { cache: 'no-store' });
+        if (directRes1.ok) {
+          const directData1 = await directRes1.json();
+          const rateVal = parseFloat(directData1.promedio);
+          if (rateVal > 0) {
+            setBcvRate(rateVal);
+            setBcvSource('DolarApi (BCV)');
+            setBcvLastUpdated(directData1.fechaActualizacion || new Date().toISOString());
+            return;
+          }
+        }
+      } catch (e1) {
+        console.warn('Fallback 1 directo falló:', e1.message);
+      }
+
+      // 3. Fallback cliente 2: open.er-api.com
+      try {
+        const directRes2 = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
+        if (directRes2.ok) {
+          const directData2 = await directRes2.json();
+          const rateVal = parseFloat(directData2?.rates?.VES);
+          if (rateVal > 0) {
+            setBcvRate(rateVal);
+            setBcvSource('ExchangeRate API (VES)');
+            setBcvLastUpdated(directData2.time_last_update_utc || new Date().toISOString());
+            return;
+          }
+        }
+      } catch (e2) {
+        console.warn('Fallback 2 directo falló:', e2.message);
+      }
+    } finally {
+      setBcvLoading(false);
+    }
   };
 
   // Cargar historial de entradas de mercancía / proveedores
@@ -286,13 +355,23 @@ export default function App() {
           provider_name: batchForm.provider_name.trim() || 'Proveedor General',
           invoice_number: batchForm.invoice_number.trim(),
           notes: batchForm.notes.trim(),
-          items: validItems.map(it => ({
-            product_id: it.product_id ? parseInt(it.product_id, 10) : null,
-            product_name: it.product_name.trim(),
-            quantity: parseInt(it.quantity, 10),
-            cost_usd: parseFloat(it.cost_usd) || 0,
-            sale_price_usd: parseFloat(it.sale_price_usd) || 0
-          }))
+          items: validItems.map(it => {
+            const packQty = Math.max(1, parseInt(it.pack_qty, 10) || 1);
+            const unitsPerPack = Math.max(1, parseInt(it.units_per_pack, 10) || 1);
+            const totalUnits = parseInt(it.quantity, 10) || (packQty * unitsPerPack);
+            const costPerPack = parseFloat(it.cost_per_pack_usd) || 0;
+            const unitCost = parseFloat(it.cost_usd) || (unitsPerPack > 0 ? costPerPack / unitsPerPack : 0);
+            return {
+              product_id: it.product_id ? parseInt(it.product_id, 10) : null,
+              product_name: it.product_name.trim(),
+              pack_qty: packQty,
+              units_per_pack: unitsPerPack,
+              quantity: totalUnits,
+              cost_per_pack_usd: costPerPack,
+              cost_usd: parseFloat(unitCost.toFixed(4)),
+              sale_price_usd: parseFloat(it.sale_price_usd) || 0
+            };
+          })
         })
       });
       const data = await res.json();
@@ -303,7 +382,7 @@ export default function App() {
           provider_name: '',
           invoice_number: '',
           notes: '',
-          items: [{ product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }]
+          items: [{ product_id: '', product_name: '', pack_qty: '1', units_per_pack: '10', quantity: '10', cost_per_pack_usd: '10', cost_usd: '1', sale_price_usd: '2.20' }]
         });
         loadProducts();
         loadInventoryBatches();
@@ -542,6 +621,7 @@ export default function App() {
     loadProducts();
     loadRecentImages();
     loadCategories();
+    fetchBcvRate();
   }, []);
 
   useEffect(() => {
@@ -720,7 +800,7 @@ export default function App() {
 
   // Montos activos de la venta en curso (carrito normal o servicio como Recargas/Avances)
   const currentSaleUsd = serviceSale ? serviceSale.amountUsd : totalUsd;
-  const currentSaleBs = serviceSale ? parseFloat((serviceSale.amountUsd * exchangeRate).toFixed(2)) : totalBs;
+  const currentSaleBs = serviceSale ? serviceSale.amountBs : totalBs;
   const currentSaleItemsCount = serviceSale ? 1 : totalItemsCount;
 
   // Suma de montos asignados en USD cuando hay múltiples métodos seleccionados
@@ -982,9 +1062,9 @@ export default function App() {
         if (serviceSale) {
           setServiceSale(null);
           if (serviceSale.service_type === 'recarga') {
-            setRecargaForm(prev => ({ ...prev, targetNumber: '', amountUsd: '' }));
+            setRecargaForm(prev => ({ ...prev, amountBs: '' }));
           } else if (serviceSale.service_type === 'avance') {
-            setAvanceForm(prev => ({ ...prev, customerName: '', amountUsd: '' }));
+            setAvanceForm({ amountBs: '' });
           }
         }
         loadProducts();
@@ -1044,9 +1124,9 @@ export default function App() {
         if (serviceSale) {
           setServiceSale(null);
           if (serviceSale.service_type === 'recarga') {
-            setRecargaForm(prev => ({ ...prev, targetNumber: '', amountUsd: '' }));
+            setRecargaForm(prev => ({ ...prev, amountBs: '' }));
           } else if (serviceSale.service_type === 'avance') {
-            setAvanceForm(prev => ({ ...prev, customerName: '', amountUsd: '' }));
+            setAvanceForm({ amountBs: '' });
           }
         }
         showToast('📱 Venta guardada en Modo Offline. Se sincronizará automáticamente cuando vuelva internet.');
@@ -1563,30 +1643,7 @@ export default function App() {
                 </span>
               )}
             </button>
-            <button
-              onClick={() => setActiveTab('recargas')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
-                activeTab === 'recargas'
-                  ? 'bg-sky-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <SmartphoneCharging className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-              <span>Recargas</span>
-              <span className="bg-sky-400/20 text-sky-300 text-[9px] font-black px-1 rounded-full">+20%</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('avances')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
-                activeTab === 'avances'
-                  ? 'bg-amber-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <HandCoins className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-              <span>Avances</span>
-              <span className="bg-amber-400/20 text-amber-300 text-[9px] font-black px-1 rounded-full">+20%</span>
-            </button>
+
             <button
               onClick={() => {
                 handleRequestAdminAccess('inventory');
@@ -1665,7 +1722,7 @@ export default function App() {
                   </div>
                   <div>
                     <span className="text-xs font-black text-white block leading-tight">Recargas</span>
-                    <span className="text-[10px] text-sky-300">Saldo Movistar, Digitel, etc.</span>
+                    <span className="text-[10px] text-sky-300">Movistar, Digitel, Movilnet</span>
                   </div>
                 </div>
                 <span className="bg-sky-500/20 text-sky-300 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-sky-500/30">
@@ -1683,7 +1740,7 @@ export default function App() {
                   </div>
                   <div>
                     <span className="text-xs font-black text-white block leading-tight">Avances</span>
-                    <span className="text-[10px] text-amber-300">Efectivo en caja</span>
+                    <span className="text-[10px] text-amber-300">Efectivo en Bs. (Min 500)</span>
                   </div>
                 </div>
                 <span className="bg-amber-500/20 text-amber-300 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-amber-500/30">
@@ -1901,311 +1958,345 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
-      {/* VISTA: RECARGAS (COMISIÓN 20%)                               */}
+      {/* VISTA: RECARGAS (COMISIÓN 20% - MONEDA PRINCIPAL BS)         */}
       {/* ============================================================ */}
-      {activeTab === 'recargas' && (
-        <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
-          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-sky-100 text-sky-700 rounded-2xl">
-                  <SmartphoneCharging className="w-6 h-6" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-black text-slate-800 leading-tight">Recargas de Saldo y Servicios</h2>
-                  <p className="text-xs text-slate-500">Comisión automática del 20% sobre el monto solicitado</p>
-                </div>
-              </div>
-              <span className="bg-sky-50 text-sky-700 border border-sky-200 text-xs font-black px-2.5 py-1 rounded-xl">
-                +20% Comisión
-              </span>
+      {activeTab === 'recargas' && (() => {
+        const reqBs = parseFloat(recargaForm.amountBs) || 0;
+        const comisionBs = reqBs * 0.20;
+        const totalCobrarBs = reqBs * 1.20;
+        const totalCobrarUsd = totalCobrarBs / exchangeRate;
+
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
+            {/* Botón Volver a Ventas */}
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setActiveTab('pos')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Volver a Ventas</span>
+              </button>
+              <span className="text-xs text-slate-400 font-medium">Tasa Kiosco: 1.000 Bs/$</span>
             </div>
 
-            {/* Selector de Operadora / Servicio */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1.5">Operadora o Servicio</label>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                {['Movistar', 'Digitel', 'Movilnet', 'CANTV', 'SimpleTV', 'Inter'].map(op => (
-                  <button
-                    key={op}
-                    type="button"
-                    onClick={() => setRecargaForm(prev => ({ ...prev, operator: op }))}
-                    className={`py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center ${
-                      recargaForm.operator === op
-                        ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {op}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Número telefónico o Contrato */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Número de Teléfono / N° de Cuenta o Contrato
-              </label>
-              <input
-                type="text"
-                value={recargaForm.targetNumber}
-                onChange={e => setRecargaForm(prev => ({ ...prev, targetNumber: e.target.value }))}
-                placeholder="Ej: 0412-1234567 o N° Contrato"
-                className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-sky-500 focus:outline-none"
-              />
-            </div>
-
-            {/* Monto que solicita el cliente ($ USD) */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Monto que solicita el cliente ($ USD)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">$</span>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  value={recargaForm.amountUsd}
-                  onChange={e => setRecargaForm(prev => ({ ...prev, amountUsd: e.target.value }))}
-                  placeholder="0.00"
-                  className="w-full bg-slate-50 pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 text-lg font-black font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
-              </div>
-
-              {/* Botones de montos rápidos */}
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {['2', '3', '5', '10', '15', '20', '30'].map(amt => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setRecargaForm(prev => ({ ...prev, amountUsd: amt }))}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 rounded-lg text-xs font-bold transition-colors"
-                  >
-                    +${amt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Resumen de cobro en vivo con el 20% */}
-            {parseFloat(recargaForm.amountUsd) > 0 && (
-              <div className="bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-4 space-y-2">
-                <div className="flex justify-between items-center text-xs text-slate-600">
-                  <span>Monto Solicitado de Recarga:</span>
-                  <span className="font-bold font-mono text-slate-800">
-                    ${(parseFloat(recargaForm.amountUsd) || 0).toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs text-sky-700">
-                  <span className="font-semibold flex items-center gap-1">
-                    <Percent className="w-3.5 h-3.5" /> Comisión del Servicio (20%):
-                  </span>
-                  <span className="font-bold font-mono">
-                    +${((parseFloat(recargaForm.amountUsd) || 0) * 0.20).toFixed(2)}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-sky-200 flex justify-between items-baseline">
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 bg-sky-100 text-sky-700 rounded-2xl">
+                    <SmartphoneCharging className="w-6 h-6" />
+                  </div>
                   <div>
-                    <span className="text-xs font-black uppercase text-sky-900 block leading-none">Total a Cobrar (+20%)</span>
-                    <span className="text-[10px] text-slate-500 font-medium">Tasa: 1.000 Bs/$</span>
+                    <h2 className="text-lg font-black text-slate-800 leading-tight">Recargas de Saldo</h2>
+                    <p className="text-xs text-slate-500">Comisión automática del 20% calculada en Bolívares</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-2xl font-black text-sky-700 font-mono block leading-tight">
-                      ${((parseFloat(recargaForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                </div>
+                <span className="bg-sky-50 text-sky-700 border border-sky-200 text-xs font-black px-2.5 py-1 rounded-xl">
+                  +20% Comisión
+                </span>
+              </div>
+
+              {/* Selector de Operadora (Únicamente Movistar, Digitel, Movilnet) */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5 uppercase tracking-wide">Operadora</label>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {['Movistar', 'Digitel', 'Movilnet'].map(op => (
+                    <button
+                      key={op}
+                      type="button"
+                      onClick={() => setRecargaForm(prev => ({ ...prev, operator: op }))}
+                      className={`py-3 px-2 rounded-2xl text-xs sm:text-sm font-black border transition-all text-center shadow-sm ${
+                        recargaForm.operator === op
+                          ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-sky-300'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {op}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Monto que solicita el cliente en Bs */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                    Monto a Recargar (Bs. Bolívares)
+                  </label>
+                  {reqBs > 0 && (
+                    <span className="text-xs font-mono text-slate-500">
+                      ≈ ${(reqBs / exchangeRate).toFixed(2)} USD
                     </span>
-                    <span className="text-xs font-bold text-sky-900 font-mono">
-                      {(((parseFloat(recargaForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs
+                  )}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-slate-400 text-sm">Bs.</span>
+                  <input
+                    type="number"
+                    step="10"
+                    min="1"
+                    value={recargaForm.amountBs}
+                    onChange={e => setRecargaForm(prev => ({ ...prev, amountBs: e.target.value }))}
+                    placeholder="0"
+                    className="w-full bg-slate-50 pl-11 pr-4 py-3 rounded-2xl border border-slate-300 text-xl font-black font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Botones de montos rápidos en Bs */}
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  {['50', '100', '200', '500', '1000', '2000'].map(amt => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setRecargaForm(prev => ({ ...prev, amountBs: amt }))}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 rounded-xl text-xs font-bold font-mono transition-colors border border-slate-200"
+                    >
+                      +{parseInt(amt, 10).toLocaleString('es-VE')} Bs
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Resumen de cobro en vivo con el 20% */}
+              {reqBs > 0 && (
+                <div className="bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 space-y-2.5">
+                  <div className="flex justify-between items-center text-xs text-slate-600">
+                    <span>Monto Solicitado de Recarga:</span>
+                    <span className="font-bold font-mono text-slate-800">
+                      Bs. {reqBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
+                  <div className="flex justify-between items-center text-xs text-sky-700">
+                    <span className="font-semibold flex items-center gap-1">
+                      <Percent className="w-3.5 h-3.5" /> Comisión del Servicio (20%):
+                    </span>
+                    <span className="font-bold font-mono">
+                      +Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="pt-3 border-t border-sky-200 flex justify-between items-baseline">
+                    <div>
+                      <span className="text-xs font-black uppercase text-sky-900 block leading-none">Total a Cobrar (+20%)</span>
+                      <span className="text-[10px] text-slate-500 font-medium">Tasa fija: 1.000 Bs/$</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono block leading-tight">
+                        Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-xs font-bold text-slate-600 font-mono">
+                        ≈ ${totalCobrarUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Barra Fija de Concretar Venta para Recargas */}
+            {reqBs > 0 && (
+              <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
+                <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
+                      Recarga {recargaForm.operator}
+                    </span>
+                    <span className="text-xl font-black text-sky-700 font-mono">
+                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-xs text-slate-600 font-semibold ml-2 font-mono">
+                      (${totalCobrarUsd.toFixed(2)} USD)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const totBs = parseFloat(totalCobrarBs.toFixed(2));
+                      const totUsd = parseFloat(totalCobrarUsd.toFixed(2));
+                      handleOpenServicePayment({
+                        service_type: 'recarga',
+                        title: `Recarga ${recargaForm.operator} (${reqBs.toLocaleString('es-VE')} Bs)`,
+                        recipient: recargaForm.operator,
+                        requestedAmount: reqBs,
+                        amountUsd: totUsd,
+                        amountBs: totBs
+                      });
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                  >
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>Concretar Venta</span>
+                  </button>
                 </div>
               </div>
             )}
           </div>
-
-          {/* Barra Fija de Concretar Venta para Recargas */}
-          {parseFloat(recargaForm.amountUsd) > 0 && (
-            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
-              <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
-                    {recargaForm.operator} • {recargaForm.targetNumber || 'Sin número'}
-                  </span>
-                  <span className="text-xl font-black text-sky-700 font-mono">
-                    ${((parseFloat(recargaForm.amountUsd) || 0) * 1.20).toFixed(2)}
-                  </span>
-                  <span className="text-xs text-slate-600 font-semibold ml-2">
-                    ({(((parseFloat(recargaForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs)
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const reqAmt = parseFloat(recargaForm.amountUsd);
-                    const totUsd = parseFloat((reqAmt * 1.20).toFixed(2));
-                    handleOpenServicePayment({
-                      service_type: 'recarga',
-                      title: `Recarga ${recargaForm.operator} (${recargaForm.targetNumber || 'N/A'})`,
-                      recipient: recargaForm.targetNumber || recargaForm.operator,
-                      requestedAmount: reqAmt,
-                      amountUsd: totUsd,
-                      amountBs: parseFloat((totUsd * exchangeRate).toFixed(2))
-                    });
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
-                >
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>Concretar Venta</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })()}
 
       {/* ============================================================ */}
-      {/* VISTA: AVANCES DE EFECTIVO (COMISIÓN 20%)                    */}
+      {/* VISTA: AVANCES DE EFECTIVO (COMISIÓN 20% - A PARTIR DE 500 BS) */}
       {/* ============================================================ */}
-      {activeTab === 'avances' && (
-        <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
-          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-amber-100 text-amber-700 rounded-2xl">
-                  <HandCoins className="w-6 h-6" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-black text-slate-800 leading-tight">Avance de Efectivo en Caja</h2>
-                  <p className="text-xs text-slate-500">Entrega de efectivo con comisión automática del 20%</p>
-                </div>
-              </div>
-              <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black px-2.5 py-1 rounded-xl">
-                +20% Comisión
-              </span>
+      {activeTab === 'avances' && (() => {
+        const reqBs = parseFloat(avanceForm.amountBs) || 0;
+        const isValidAmount = reqBs >= 500;
+        const comisionBs = reqBs * 0.20;
+        const totalCobrarBs = reqBs * 1.20;
+        const totalCobrarUsd = totalCobrarBs / exchangeRate;
+
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
+            {/* Botón Volver a Ventas */}
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setActiveTab('pos')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Volver a Ventas</span>
+              </button>
+              <span className="text-xs text-slate-400 font-medium">Tasa Kiosco: 1.000 Bs/$</span>
             </div>
 
-            {/* Identificación del cliente */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Nombre del Cliente o Cédula (Opcional)
-              </label>
-              <input
-                type="text"
-                value={avanceForm.customerName}
-                onChange={e => setAvanceForm(prev => ({ ...prev, customerName: e.target.value }))}
-                placeholder="Ej: Carlos Pérez - C.I. 18.234.567"
-                className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-
-            {/* Monto que solicita el cliente ($ USD) */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Monto en efectivo que solicita el cliente ($ USD)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">$</span>
-                <input
-                  type="number"
-                  step="1"
-                  min="1"
-                  value={avanceForm.amountUsd}
-                  onChange={e => setAvanceForm(prev => ({ ...prev, amountUsd: e.target.value }))}
-                  placeholder="0.00"
-                  className="w-full bg-slate-50 pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 text-lg font-black font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none"
-                />
-              </div>
-
-              {/* Botones de montos rápidos para avances */}
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {['5', '10', '20', '30', '50', '100'].map(amt => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setAvanceForm(prev => ({ ...prev, amountUsd: amt }))}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-700 rounded-lg text-xs font-bold transition-colors"
-                  >
-                    +${amt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Resumen de cobro en vivo con el 20% */}
-            {parseFloat(avanceForm.amountUsd) > 0 && (
-              <div className="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-4 space-y-2">
-                <div className="flex justify-between items-center text-xs text-slate-600">
-                  <span>Efectivo a Entregar al Cliente:</span>
-                  <span className="font-bold font-mono text-slate-800">
-                    ${(parseFloat(avanceForm.amountUsd) || 0).toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs text-amber-800">
-                  <span className="font-semibold flex items-center gap-1">
-                    <Percent className="w-3.5 h-3.5" /> Comisión del Avance (20%):
-                  </span>
-                  <span className="font-bold font-mono">
-                    +${((parseFloat(avanceForm.amountUsd) || 0) * 0.20).toFixed(2)}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-amber-200 flex justify-between items-baseline">
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 bg-amber-100 text-amber-700 rounded-2xl">
+                    <HandCoins className="w-6 h-6" />
+                  </div>
                   <div>
-                    <span className="text-xs font-black uppercase text-amber-900 block leading-none">Total a Cobrar al Cliente (+20%)</span>
-                    <span className="text-[10px] text-slate-500 font-medium">Tasa: 1.000 Bs/$</span>
+                    <h2 className="text-lg font-black text-slate-800 leading-tight">Avance de Efectivo en Caja</h2>
+                    <p className="text-xs text-slate-500">Entrega de efectivo con comisión automática del 20% (mínimo 500 Bs.)</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-2xl font-black text-amber-700 font-mono block leading-tight">
-                      ${((parseFloat(avanceForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                </div>
+                <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black px-2.5 py-1 rounded-xl">
+                  +20% Comisión
+                </span>
+              </div>
+
+              {/* Monto que solicita el cliente en Bs (mínimo 500 Bs) */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                    Monto en Efectivo que solicita el cliente (Bs.)
+                  </label>
+                  {reqBs > 0 && (
+                    <span className="text-xs font-mono text-slate-500">
+                      ≈ ${(reqBs / exchangeRate).toFixed(2)} USD
                     </span>
-                    <span className="text-xs font-bold text-amber-900 font-mono">
-                      {(((parseFloat(avanceForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs
+                  )}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-slate-400 text-sm">Bs.</span>
+                  <input
+                    type="number"
+                    step="50"
+                    min="500"
+                    value={avanceForm.amountBs}
+                    onChange={e => setAvanceForm({ amountBs: e.target.value })}
+                    placeholder="Mínimo 500 Bs"
+                    className="w-full bg-slate-50 pl-11 pr-4 py-3 rounded-2xl border border-slate-300 text-xl font-black font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+
+                {reqBs > 0 && !isValidAmount && (
+                  <p className="text-xs text-rose-600 font-bold mt-1.5 flex items-center gap-1">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    El monto mínimo para avance de efectivo es de 500 Bs.
+                  </p>
+                )}
+
+                {/* Botones de montos rápidos para avances en Bs (desde 500 Bs en adelante) */}
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  {['500', '1000', '2000', '3000', '5000', '10000'].map(amt => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setAvanceForm({ amountBs: amt })}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-700 rounded-xl text-xs font-bold font-mono transition-colors border border-slate-200"
+                    >
+                      +{parseInt(amt, 10).toLocaleString('es-VE')} Bs
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Resumen de cobro en vivo con el 20% */}
+              {isValidAmount && (
+                <div className="bg-amber-50/70 border-2 border-amber-200 rounded-3xl p-4 sm:p-5 space-y-2.5">
+                  <div className="flex justify-between items-center text-xs text-slate-600">
+                    <span>Efectivo a Entregar al Cliente:</span>
+                    <span className="font-bold font-mono text-slate-800">
+                      Bs. {reqBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
+                  <div className="flex justify-between items-center text-xs text-amber-800">
+                    <span className="font-semibold flex items-center gap-1">
+                      <Percent className="w-3.5 h-3.5" /> Comisión del Avance (20%):
+                    </span>
+                    <span className="font-bold font-mono">
+                      +Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="pt-3 border-t border-amber-200 flex justify-between items-baseline">
+                    <div>
+                      <span className="text-xs font-black uppercase text-amber-900 block leading-none">Total a Cobrar (+20%)</span>
+                      <span className="text-[10px] text-slate-500 font-medium">Tasa fija: 1.000 Bs/$</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-2xl sm:text-3xl font-black text-amber-700 font-mono block leading-tight">
+                        Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-xs font-bold text-slate-600 font-mono">
+                        ≈ ${totalCobrarUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Barra Fija de Concretar Venta para Avances */}
+            {isValidAmount && (
+              <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
+                <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
+                      Avance de Efectivo en Caja
+                    </span>
+                    <span className="text-xl font-black text-amber-700 font-mono">
+                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-xs text-slate-600 font-semibold ml-2 font-mono">
+                      (${totalCobrarUsd.toFixed(2)} USD)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const totBs = parseFloat(totalCobrarBs.toFixed(2));
+                      const totUsd = parseFloat(totalCobrarUsd.toFixed(2));
+                      handleOpenServicePayment({
+                        service_type: 'avance',
+                        title: `Avance de Efectivo (${reqBs.toLocaleString('es-VE')} Bs)`,
+                        recipient: 'Caja Principal',
+                        requestedAmount: reqBs,
+                        amountUsd: totUsd,
+                        amountBs: totBs
+                      });
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                  >
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>Concretar Venta</span>
+                  </button>
                 </div>
               </div>
             )}
           </div>
-
-          {/* Barra Fija de Concretar Venta para Avances */}
-          {parseFloat(avanceForm.amountUsd) > 0 && (
-            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
-              <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
-                    Avance • {avanceForm.customerName || 'Cliente en Caja'}
-                  </span>
-                  <span className="text-xl font-black text-amber-700 font-mono">
-                    ${((parseFloat(avanceForm.amountUsd) || 0) * 1.20).toFixed(2)}
-                  </span>
-                  <span className="text-xs text-slate-600 font-semibold ml-2">
-                    ({(((parseFloat(avanceForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs)
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const reqAmt = parseFloat(avanceForm.amountUsd);
-                    const totUsd = parseFloat((reqAmt * 1.20).toFixed(2));
-                    handleOpenServicePayment({
-                      service_type: 'avance',
-                      title: `Avance de Efectivo (${avanceForm.customerName || 'Cliente'})`,
-                      recipient: avanceForm.customerName || 'Cliente',
-                      requestedAmount: reqAmt,
-                      amountUsd: totUsd,
-                      amountBs: parseFloat((totUsd * exchangeRate).toFixed(2))
-                    });
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
-                >
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>Concretar Venta</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })()}
 
       {/* ============================================================ */}
       {/* 3. VISTA B: ALMACÉN E INVENTARIO                            */}
@@ -2263,6 +2354,19 @@ export default function App() {
                     <RefreshCw className="w-4 h-4 text-emerald-400" />
                   )}
                   <span>{syncingGithub ? 'Actualizando...' : 'Actualizar Productos'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    fetchBcvRate();
+                    setShowQuickCalculator(true);
+                  }}
+                  className="px-3.5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-all active:scale-95"
+                  title="Calculadora rápida de costos por lote o caja a Tasa Oficial BCV"
+                >
+                  <Calculator className="w-4 h-4 text-slate-950" />
+                  <span>Calculadora BCV</span>
                 </button>
 
                 <button
@@ -3178,7 +3282,7 @@ export default function App() {
       {/* ============================================================ */}
       {showBatchModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
+          <div className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 bg-indigo-100 text-indigo-700 rounded-2xl">
@@ -3186,7 +3290,9 @@ export default function App() {
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-800">Registrar Entrada de Mercancía</h3>
-                  <p className="text-xs text-slate-500">Aumenta stock y actualiza costos y precios de venta</p>
+                  <p className="text-xs text-slate-500">
+                    Control de bultos/cajas, costo por lote, costo unitario y margen de ganancia real
+                  </p>
                 </div>
               </div>
               <button
@@ -3207,7 +3313,7 @@ export default function App() {
                     required
                     value={batchForm.provider_name}
                     onChange={e => setBatchForm(prev => ({ ...prev, provider_name: e.target.value }))}
-                    placeholder="Ej: Empresas Polar, Distribuidora Central..."
+                    placeholder="Ej: Distribuidora Polar, Mayorista El Rey..."
                     className="w-full bg-slate-50 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -3229,7 +3335,7 @@ export default function App() {
                   type="text"
                   value={batchForm.notes}
                   onChange={e => setBatchForm(prev => ({ ...prev, notes: e.target.value }))}
-                  placeholder="Ej: Despacho semanal de bebidas y snacks"
+                  placeholder="Ej: Despacho de brazos de cigarros y cajas de refrescos"
                   className="w-full bg-slate-50 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
               </div>
@@ -3244,7 +3350,19 @@ export default function App() {
                     type="button"
                     onClick={() => setBatchForm(prev => ({
                       ...prev,
-                      items: [...prev.items, { product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }]
+                      items: [
+                        ...prev.items,
+                        {
+                          product_id: '',
+                          product_name: '',
+                          pack_qty: '1',
+                          units_per_pack: '10',
+                          quantity: '10',
+                          cost_per_pack_usd: '10',
+                          cost_usd: '1',
+                          sale_price_usd: '2.20'
+                        }
+                      ]
                     }))}
                     className="text-xs text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
                   >
@@ -3252,15 +3370,22 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="space-y-3 max-h-[42vh] overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-[46vh] overflow-y-auto pr-1">
                   {batchForm.items.map((item, idx) => {
-                    const cost = parseFloat(item.cost_usd) || 0;
-                    const price = parseFloat(item.sale_price_usd) || 0;
-                    const profit = price - cost;
-                    const margin = price > 0 ? ((profit / price) * 100).toFixed(1) : '0';
+                    const packQty = Math.max(1, parseInt(item.pack_qty, 10) || 1);
+                    const unitsPerPack = Math.max(1, parseInt(item.units_per_pack, 10) || 1);
+                    const totalUnits = parseInt(item.quantity, 10) || (packQty * unitsPerPack);
+
+                    const costPack = parseFloat(item.cost_per_pack_usd) || 0;
+                    const costUnit = parseFloat(item.cost_usd) || (unitsPerPack > 0 ? costPack / unitsPerPack : 0);
+                    const priceUnit = parseFloat(item.sale_price_usd) || 0;
+
+                    const profitUnit = priceUnit - costUnit;
+                    const margin = priceUnit > 0 ? ((profitUnit / priceUnit) * 100).toFixed(1) : '0';
+                    const totalProfitBatch = profitUnit * totalUnits;
 
                     return (
-                      <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 relative">
+                      <div key={idx} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 relative">
                         {batchForm.items.length > 1 && (
                           <button
                             type="button"
@@ -3268,13 +3393,15 @@ export default function App() {
                               ...prev,
                               items: prev.items.filter((_, i) => i !== idx)
                             }))}
-                            className="absolute top-2 right-2 text-rose-500 hover:text-rose-700 p-1"
+                            className="absolute top-2.5 right-2.5 text-rose-500 hover:text-rose-700 p-1 rounded-lg hover:bg-rose-50 transition-colors"
+                            title="Eliminar fila"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         )}
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {/* Selección / Nombre del Producto */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-8 sm:pr-0">
                           <div>
                             <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Seleccionar Producto Existente</span>
                             <select
@@ -3284,11 +3411,16 @@ export default function App() {
                                 const prod = products.find(p => p.id === parseInt(pid, 10));
                                 setBatchForm(prev => {
                                   const nItems = [...prev.items];
+                                  const costVal = prod?.cost_usd ? prod.cost_usd.toString() : nItems[idx].cost_usd;
+                                  const currentUnitsPerPack = parseInt(nItems[idx].units_per_pack, 10) || 1;
+                                  const computedPackCost = (parseFloat(costVal || 0) * currentUnitsPerPack).toFixed(2);
+
                                   nItems[idx] = {
                                     ...nItems[idx],
                                     product_id: pid,
                                     product_name: prod ? prod.name : nItems[idx].product_name,
-                                    cost_usd: prod?.cost_usd ? prod.cost_usd.toString() : nItems[idx].cost_usd,
+                                    cost_usd: costVal,
+                                    cost_per_pack_usd: computedPackCost,
                                     sale_price_usd: prod ? prod.price_usd.toString() : nItems[idx].sale_price_usd
                                   };
                                   return { ...prev, items: nItems };
@@ -3298,7 +3430,7 @@ export default function App() {
                             >
                               <option value="">-- O escribir producto nuevo --</option>
                               {products.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} (Stock actual: {p.stock})</option>
+                                <option key={p.id} value={p.id}>{p.name} (Stock: {p.stock})</option>
                               ))}
                             </select>
                           </div>
@@ -3316,15 +3448,79 @@ export default function App() {
                                   return { ...prev, items: nItems };
                                 });
                               }}
-                              placeholder="Ej: Doritos Mega Queso"
+                              placeholder="Ej: Cigarros Marlboro Rojo (Cajetilla)"
                               className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none"
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2">
+                        {/* Campos de Bultos / Cajas y Unidades */}
+                        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                           <div>
-                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Cantidad Recibida</span>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5" title="Bultos, cajas o brazos recibidos">
+                              Bultos / Cajas
+                            </span>
+                            <input
+                              type="number"
+                              required
+                              min="1"
+                              value={item.pack_qty || '1'}
+                              onChange={e => {
+                                const pQty = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  const uPerPack = parseInt(nItems[idx].units_per_pack, 10) || 1;
+                                  const totalCalc = (parseInt(pQty, 10) || 1) * uPerPack;
+                                  nItems[idx] = {
+                                    ...nItems[idx],
+                                    pack_qty: pQty,
+                                    quantity: totalCalc.toString()
+                                  };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="1"
+                              className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5" title="Unidades que contiene cada bulto/caja">
+                              Unid. x Bulto
+                            </span>
+                            <input
+                              type="number"
+                              required
+                              min="1"
+                              value={item.units_per_pack || '10'}
+                              onChange={e => {
+                                const uVal = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  const pQty = parseInt(nItems[idx].pack_qty, 10) || 1;
+                                  const parsedUnits = Math.max(1, parseInt(uVal, 10) || 1);
+                                  const totalCalc = pQty * parsedUnits;
+                                  const pCost = parseFloat(nItems[idx].cost_per_pack_usd) || 0;
+                                  const uCost = pCost > 0 ? (pCost / parsedUnits).toFixed(2) : nItems[idx].cost_usd;
+
+                                  nItems[idx] = {
+                                    ...nItems[idx],
+                                    units_per_pack: uVal,
+                                    quantity: totalCalc.toString(),
+                                    cost_usd: uCost
+                                  };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="10"
+                              className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="text-[10px] font-bold text-indigo-700 block mb-0.5 font-bold" title="Total de unidades que se sumarán al inventario">
+                              Total Unidades
+                            </span>
                             <input
                               type="number"
                               required
@@ -3338,12 +3534,44 @@ export default function App() {
                                   return { ...prev, items: nItems };
                                 });
                               }}
-                              placeholder="12"
-                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                              placeholder="10"
+                              className="w-full bg-indigo-50/70 border border-indigo-200 text-indigo-900 px-2 py-1.5 rounded-xl text-xs font-black font-mono focus:outline-none"
                             />
                           </div>
+
                           <div>
-                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Costo Compra ($ c/u)</span>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5" title="Costo total de la caja o bulto">
+                              Costo Bulto ($)
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={item.cost_per_pack_usd || ''}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  const uPerPack = Math.max(1, parseInt(nItems[idx].units_per_pack, 10) || 1);
+                                  const cPack = parseFloat(val) || 0;
+                                  const unitC = cPack > 0 ? (cPack / uPerPack).toFixed(2) : '';
+
+                                  nItems[idx] = {
+                                    ...nItems[idx],
+                                    cost_per_pack_usd: val,
+                                    cost_usd: unitC
+                                  };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="10.00"
+                              className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5" title="Costo de cada unidad individual">
+                              Costo Unid ($)
+                            </span>
                             <input
                               type="number"
                               step="0.01"
@@ -3352,16 +3580,27 @@ export default function App() {
                                 const val = e.target.value;
                                 setBatchForm(prev => {
                                   const nItems = [...prev.items];
-                                  nItems[idx] = { ...nItems[idx], cost_usd: val };
+                                  const uPerPack = Math.max(1, parseInt(nItems[idx].units_per_pack, 10) || 1);
+                                  const unitC = parseFloat(val) || 0;
+                                  const packC = unitC > 0 ? (unitC * uPerPack).toFixed(2) : '';
+
+                                  nItems[idx] = {
+                                    ...nItems[idx],
+                                    cost_usd: val,
+                                    cost_per_pack_usd: packC
+                                  };
                                   return { ...prev, items: nItems };
                                 });
                               }}
-                              placeholder="0.00"
-                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                              placeholder="1.00"
+                              className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
                             />
                           </div>
+
                           <div>
-                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Precio Venta ($ c/u)</span>
+                            <span className="text-[10px] font-bold text-emerald-700 block mb-0.5" title="Precio final de venta al cliente en la tienda">
+                              PVP Venta ($)
+                            </span>
                             <input
                               type="number"
                               step="0.01"
@@ -3374,19 +3613,27 @@ export default function App() {
                                   return { ...prev, items: nItems };
                                 });
                               }}
-                              placeholder="0.00"
-                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                              placeholder="2.20"
+                              className="w-full bg-emerald-50/70 border border-emerald-300 text-emerald-950 px-2 py-1.5 rounded-xl text-xs font-black font-mono focus:outline-none"
                             />
                           </div>
                         </div>
 
-                        {/* Cálculo de Margen de Ganancia en Vivo */}
-                        {price > 0 && (
-                          <div className="flex items-center justify-between text-[11px] pt-1 px-1 text-slate-600 border-t border-slate-200/60">
-                            <span>Ganancia Unitaria: <strong className="text-emerald-700 font-mono">+${profit.toFixed(2)}</strong></span>
-                            <span>Margen Real: <strong className="text-emerald-800 font-mono font-black">{margin}%</strong></span>
-                          </div>
-                        )}
+                        {/* Barra de Cálculos en Tiempo Real */}
+                        <div className="flex flex-wrap items-center justify-between text-[11px] pt-1.5 px-2 bg-slate-100/70 rounded-xl text-slate-600 gap-2">
+                          <span>
+                            Costo Unitario: <strong className="font-mono text-slate-800">${costUnit.toFixed(2)}</strong>
+                          </span>
+                          <span>
+                            Ganancia c/u: <strong className="font-mono text-emerald-700">+${profitUnit.toFixed(2)}</strong>
+                          </span>
+                          <span>
+                            Margen Real: <strong className="font-mono font-black text-emerald-800">{margin}%</strong>
+                          </span>
+                          <span>
+                            Ganancia Total Lote: <strong className="font-mono font-black text-indigo-700">+${totalProfitBatch.toFixed(2)}</strong>
+                          </span>
+                        </div>
                       </div>
                     );
                   })}
@@ -3404,7 +3651,7 @@ export default function App() {
                 <button
                   type="submit"
                   disabled={savingBatch}
-                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-black flex items-center gap-2 shadow-md transition-all active:scale-95"
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 shadow-md transition-all active:scale-95"
                 >
                   {savingBatch ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   <span>{savingBatch ? 'Guardando Entrada...' : 'Registrar e Incrementar Stock'}</span>
@@ -3414,6 +3661,297 @@ export default function App() {
           </div>
         </div>
       )}
+      {/* ============================================================ */}
+      {/* MODAL: CALCULADORA RÁPIDA DE ALMACÉN (TASA OFICIAL BCV)     */}
+      {/* ============================================================ */}
+      {showQuickCalculator && (() => {
+        const isPackCostUsd = quickCalc.currency === 'usd';
+        const rawPackCost = parseFloat(quickCalc.packCost) || 0;
+        const currentRate = bcvRate > 0 ? bcvRate : 930;
+
+        const packCostUsd = isPackCostUsd ? rawPackCost : (currentRate > 0 ? rawPackCost / currentRate : 0);
+        const packCostBs = !isPackCostUsd ? rawPackCost : rawPackCost * currentRate;
+
+        const units = Math.max(1, parseInt(quickCalc.unitsPerPack, 10) || 1);
+        const unitCostUsd = units > 0 ? packCostUsd / units : 0;
+        const unitCostBs = units > 0 ? packCostBs / units : 0;
+
+        const isSaleUsd = quickCalc.saleCurrency === 'usd';
+        const rawSalePrice = parseFloat(quickCalc.salePriceUnit) || 0;
+        const salePriceUsd = isSaleUsd ? rawSalePrice : (currentRate > 0 ? rawSalePrice / currentRate : 0);
+        const salePriceBs = !isSaleUsd ? rawSalePrice : rawSalePrice * currentRate;
+
+        const unitProfitUsd = salePriceUsd - unitCostUsd;
+        const unitProfitBs = salePriceBs - unitCostBs;
+
+        const marginGrossPct = salePriceUsd > 0 ? ((unitProfitUsd / salePriceUsd) * 100) : 0;
+        const markupPct = unitCostUsd > 0 ? ((unitProfitUsd / unitCostUsd) * 100) : 0;
+
+        const totalLotRevenueUsd = salePriceUsd * units;
+        const totalLotRevenueBs = salePriceBs * units;
+        const totalLotProfitUsd = unitProfitUsd * units;
+        const totalLotProfitBs = unitProfitBs * units;
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
+              {/* Encabezado */}
+              <div className="flex items-center justify-between border-b pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 bg-amber-100 text-amber-800 rounded-2xl">
+                    <Calculator className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-black text-slate-800">Calculadora Rápida de Mercancía</h3>
+                    <p className="text-xs text-slate-500">
+                      Calcula costos por bulto/caja, costo unitario y margen en $ y Bs a Tasa BCV
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickCalculator(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Barra de Tasa Oficial BCV en vivo */}
+              <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-slate-100 border border-amber-300/80 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-5 h-5 text-amber-600 shrink-0" />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black text-slate-800">Tasa Oficial BCV en Vivo:</span>
+                      <span className="bg-amber-100 text-amber-800 font-black text-[10px] px-1.5 py-0.2 rounded-md uppercase">
+                        {bcvSource}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 block">
+                      {bcvLastUpdated ? `Actualizada: ${new Date(bcvLastUpdated).toLocaleTimeString('es-VE')}` : 'Actualización en línea'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={bcvRate}
+                      onChange={e => setBcvRate(parseFloat(e.target.value) || 0)}
+                      className="w-32 bg-white px-2.5 py-1 rounded-xl border border-amber-300 text-right text-sm font-black font-mono text-amber-800 focus:outline-none"
+                    />
+                    <span className="text-[10px] font-bold text-slate-400 ml-1">Bs/$</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchBcvRate}
+                    disabled={bcvLoading}
+                    className="p-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1"
+                    title="Actualizar tasa BCV oficial ahora"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${bcvLoading ? 'animate-spin' : ''}`} />
+                    <span className="hidden sm:inline">Refrescar</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Formulario de Entrada Rápida */}
+              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Costo del Lote / Bulto / Caja */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Costo del Bulto / Caja / Brazo
+                    </label>
+                    <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
+                      <select
+                        value={quickCalc.currency}
+                        onChange={e => setQuickCalc(prev => ({ ...prev, currency: e.target.value }))}
+                        className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
+                      >
+                        <option value="usd">$ USD</option>
+                        <option value="bs">Bs.</option>
+                      </select>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={quickCalc.packCost}
+                        onChange={e => setQuickCalc(prev => ({ ...prev, packCost: e.target.value }))}
+                        placeholder="10.00"
+                        className="w-full px-2.5 py-2 text-sm font-bold font-mono focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Unidades que contiene */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Unidades en el Bulto / Caja
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={quickCalc.unitsPerPack}
+                      onChange={e => setQuickCalc(prev => ({ ...prev, unitsPerPack: e.target.value }))}
+                      placeholder="10"
+                      className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Precio de Venta al Público por Unidad */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Precio de Venta al Público (c/u)
+                    </label>
+                    <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
+                      <select
+                        value={quickCalc.saleCurrency}
+                        onChange={e => setQuickCalc(prev => ({ ...prev, saleCurrency: e.target.value }))}
+                        className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
+                      >
+                        <option value="usd">$ USD</option>
+                        <option value="bs">Bs.</option>
+                      </select>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={quickCalc.salePriceUnit}
+                        onChange={e => setQuickCalc(prev => ({ ...prev, salePriceUnit: e.target.value }))}
+                        placeholder="2.20"
+                        className="w-full px-2.5 py-2 text-sm font-bold font-mono text-emerald-700 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Botones de Margen Sugerido Rápido */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Margen sugerido c/u:</span>
+                  {[30, 40, 50, 70, 100].map(pct => {
+                    return (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => {
+                          const suggestedUsd = (unitCostUsd * (1 + pct / 100)).toFixed(2);
+                          setQuickCalc(prev => ({
+                            ...prev,
+                            saleCurrency: 'usd',
+                            salePriceUnit: suggestedUsd
+                          }));
+                        }}
+                        className="px-2 py-0.5 bg-white hover:bg-emerald-100 hover:text-emerald-900 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold font-mono transition-colors"
+                      >
+                        +{pct}% ({((unitCostUsd * (1 + pct / 100))).toFixed(2)}$)
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Panel de Resultados Detallados ($ USD y Bs) */}
+              <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-3xl space-y-4 shadow-lg">
+                <div className="flex items-center justify-between border-b border-slate-700 pb-2.5">
+                  <span className="text-xs font-black uppercase text-amber-400">Resultados del Cálculo</span>
+                  <span className="text-[11px] text-slate-300 font-mono">
+                    1 USD = {currentRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs
+                  </span>
+                </div>
+
+                {/* Grid 2 Columnas de Métricas */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Costo Unitario</span>
+                    <span className="text-base font-black font-mono text-white block mt-0.5">
+                      ${unitCostUsd.toFixed(2)}
+                    </span>
+                    <span className="text-[11px] text-amber-300 font-mono">
+                      Bs. {unitCostBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Precio Venta (c/u)</span>
+                    <span className="text-base font-black font-mono text-emerald-400 block mt-0.5">
+                      ${salePriceUsd.toFixed(2)}
+                    </span>
+                    <span className="text-[11px] text-emerald-300 font-mono">
+                      Bs. {salePriceBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Ganancia (c/u)</span>
+                    <span className="text-base font-black font-mono text-emerald-400 block mt-0.5">
+                      +${unitProfitUsd.toFixed(2)}
+                    </span>
+                    <span className="text-[11px] text-emerald-300 font-mono">
+                      +Bs. {unitProfitBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Margen Real</span>
+                    <span className="text-base font-black font-mono text-amber-400 block mt-0.5">
+                      {marginGrossPct.toFixed(1)}%
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono block">
+                      +{markupPct.toFixed(1)}% s/costo
+                    </span>
+                  </div>
+                </div>
+
+                {/* Resumen del Lote Completo */}
+                <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block uppercase font-bold">Inversión del Lote:</span>
+                    <span className="text-sm font-black font-mono text-rose-300">
+                      ${totalLotCostUsd.toFixed(2)} / Bs. {totalLotCostBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block uppercase font-bold">Ingreso Total Esperado:</span>
+                    <span className="text-sm font-black font-mono text-sky-300">
+                      ${totalLotRevenueUsd.toFixed(2)} / Bs. {totalLotRevenueBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-emerald-400 block uppercase font-bold">Ganancia Total Proyectada:</span>
+                    <span className="text-base font-black font-mono text-emerald-400">
+                      +${totalLotProfitUsd.toFixed(2)} USD
+                    </span>
+                    <span className="text-[10px] text-emerald-300 font-mono block">
+                      +Bs. {totalLotProfitBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Botón Cerrar */}
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setQuickCalc({ packCost: '10', currency: 'usd', unitsPerPack: '10', salePriceUnit: '2.20', saleCurrency: 'usd' })}
+                  className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 font-bold"
+                >
+                  Reiniciar Valores Ejemplo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickCalculator(false)}
+                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-all shadow-sm"
+                >
+                  Cerrar Calculadora
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
 
       {/* ============================================================ */}
       {/* 5. MODAL AGREGAR / EDITAR PRODUCTO (ALMACÉN)                 */}

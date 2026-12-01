@@ -191,6 +191,9 @@ async function initDatabase() {
       ALTER TABLE sales ADD COLUMN IF NOT EXISTS vuelto_usd NUMERIC(10, 2) DEFAULT 0;
       ALTER TABLE sales ADD COLUMN IF NOT EXISTS vuelto_bs NUMERIC(15, 2) DEFAULT 0;
       ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(10, 2) DEFAULT 0;
+      ALTER TABLE inventory_batch_items ADD COLUMN IF NOT EXISTS pack_qty INT DEFAULT 1;
+      ALTER TABLE inventory_batch_items ADD COLUMN IF NOT EXISTS units_per_pack INT DEFAULT 1;
+      ALTER TABLE inventory_batch_items ADD COLUMN IF NOT EXISTS cost_per_pack_usd NUMERIC(10, 2) DEFAULT 0;
     `);
 
     // Seed de productos de prueba si está vacía
