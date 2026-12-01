@@ -424,10 +424,42 @@ app.put('/api/products/:id', async (req, res) => {
       stock: parseInt(result.rows[0].stock, 10)
     };
 
+    // Si el stock fue modificado explícitamente y quedó en 3 o menos unidades, enviar alerta
+    if (stock !== undefined && updatedProd.stock <= 3) {
+      notifyLowStock([{ id: updatedProd.id, name: updatedProd.name, stock: updatedProd.stock }])
+        .catch(e => console.warn('Aviso de stock error:', e.message));
+    }
+
     // Sincronizar automáticamente con GitHub
     syncProductsToGithub().catch(e => console.warn('Sync background error:', e.message));
 
     res.json({ success: true, product: updatedProd });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Consultar productos con stock bajo (<= 3 unidades) y opcionalmente alertar a Telegram
+app.get('/api/products/low-stock', async (req, res) => {
+  try {
+    const notify = req.query.notify === 'true';
+    const result = await db.query(
+      `SELECT id, name, category, price_usd, stock, image_url 
+       FROM products 
+       WHERE is_active = true AND stock <= 3 
+       ORDER BY stock ASC, name ASC`
+    );
+    const lowStock = result.rows.map(r => ({
+      ...r,
+      stock: parseInt(r.stock, 10),
+      price_usd: parseFloat(r.price_usd)
+    }));
+
+    if (notify && lowStock.length > 0) {
+      await notifyLowStock(lowStock);
+    }
+
+    res.json({ success: true, count: lowStock.length, products: lowStock });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -757,17 +789,26 @@ app.get('/api/uploads/recent', async (req, res) => {
 // 3. ENDPOINTS DE VENTAS (POS)
 // ==========================================
 
-// Función auxiliar para notificar stock bajo a Telegram y N8N
+// Función auxiliar para notificar stock bajo (<= 3 unidades) a Telegram y N8N
 async function notifyLowStock(lowStockAlerts) {
   if (!lowStockAlerts || !lowStockAlerts.length) return;
   const token = process.env.TELEGRAM_BOT_TOKEN || '9165377394:AAH59wqZeB1AeKUQJzxJcXd2L0DJFk808mw';
   const chatId = process.env.TELEGRAM_CHAT_ID || '7827395871';
 
-  const itemsList = lowStockAlerts.map(i => `• *${i.name}*: le quedan *${i.stock} ${i.stock === 1 ? 'unidad' : 'unidades'}*`).join('\n');
+  const itemsList = lowStockAlerts.map(i => {
+    if (i.stock === 0) {
+      return `• 🚫 *${i.name}*: *¡AGOTADO!* (0 unidades disponibles)`;
+    } else if (i.stock === 1) {
+      return `• ⚠️ *${i.name}*: le queda solo *1 unidad*`;
+    } else {
+      return `• ⚠️ *${i.name}*: le quedan *${i.stock} unidades*`;
+    }
+  }).join('\n');
+
   const text = [
     '⚠️ *ALERTA DE STOCK BAJO - KIOSCO*',
     '━━━━━━━━━━━━━━━━━━━━━━',
-    'Se ha concretado una venta y los siguientes productos están por agotarse (menos de 5 unidades):',
+    '🔔 *Atención:* Se ha registrado un movimiento de inventario y los siguientes productos tienen *3 unidades o menos* disponibles:',
     '',
     itemsList,
     '',
@@ -785,7 +826,7 @@ async function notifyLowStock(lowStockAlerts) {
         parse_mode: 'Markdown'
       })
     });
-    console.log('✅ Alerta de stock bajo enviada a Telegram');
+    console.log('✅ Alerta de stock bajo (<= 3 unidades) enviada a Telegram');
   } catch (err) {
     console.warn('⚠️ No se pudo enviar alerta de stock a Telegram:', err.message);
   }
@@ -798,6 +839,7 @@ async function notifyLowStock(lowStockAlerts) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         event: 'low_stock_alert',
+        threshold: 3,
         items: lowStockAlerts,
         timestamp: new Date().toISOString()
       })
@@ -844,13 +886,13 @@ app.post('/api/sales', async (req, res) => {
         totalUsd += subtotal;
         itemsCount += qty;
 
-        // Descontar inventario y detectar stock bajo (< 5)
+        // Descontar inventario y detectar stock bajo (<= 3 unidades)
         const updRes = await client.query(
           'UPDATE products SET stock = GREATEST(0, stock - $1) WHERE id = $2 RETURNING id, name, stock',
           [qty, item.id]
         );
         const newStock = updRes.rows[0].stock;
-        if (newStock < 5) {
+        if (newStock <= 3) {
           lowStockAlerts.push({ id: item.id, name: updRes.rows[0].name, stock: newStock });
         }
       }

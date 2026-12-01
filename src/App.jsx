@@ -2398,7 +2398,7 @@ export default function App() {
               {filteredProducts.map(product => {
                 const qty = cart[product.id] || 0;
                 const isSelected = qty > 0;
-                const isLowStock = product.stock <= 5;
+                const isLowStock = product.stock > 0 && product.stock <= 3;
 
                 return (
                   <div
@@ -3041,7 +3041,8 @@ export default function App() {
           ) : (
             <div className="space-y-2.5">
               {warehouseProducts.map(product => {
-                const isLow = product.stock <= 5;
+                const isLow = product.stock > 0 && product.stock <= 3;
+                const isOutOfStock = product.stock === 0;
                 const isHighlighted = product.id === highlightedProductId;
                 return (
                   <div
@@ -3072,11 +3073,15 @@ export default function App() {
                               ¡Recién editado!
                             </span>
                           )}
-                          {isLow && (
-                            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-md">
-                              Bajo stock
+                          {isOutOfStock ? (
+                            <span className="text-[10px] bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded-md">
+                              🚫 Agotado
                             </span>
-                          )}
+                          ) : isLow ? (
+                            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-md">
+                              ⚠️ Bajo stock ({product.stock})
+                            </span>
+                          ) : null}
                         </div>
                         <h4 className="text-sm font-black text-slate-800 truncate mt-0.5">
                           {product.name}
