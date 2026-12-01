@@ -894,7 +894,7 @@
     "id": 111,
     "name": "HALLS Rojo",
     "category": "Caramelos",
-    "price_usd": 1,
+    "price_usd": 1.1,
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_5dc25c70-1796095602317.jpg",
     "is_active": true
