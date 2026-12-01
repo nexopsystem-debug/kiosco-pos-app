@@ -880,5 +880,14 @@
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_9562c992-1796095529033.jpg",
     "is_active": true
+  },
+  {
+    "id": 110,
+    "name": "HALLS Azul",
+    "category": "Caramelos",
+    "price_usd": 1,
+    "stock": 12,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_24068141-1796095572349.jpg",
+    "is_active": true
   }
 ]
