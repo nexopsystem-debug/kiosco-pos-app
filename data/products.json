@@ -799,5 +799,14 @@
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_560988a2-1796092873249.jpg",
     "is_active": true
+  },
+  {
+    "id": 101,
+    "name": "Caramelos de Menta",
+    "category": "Caramelos",
+    "price_usd": 0.1,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
+    "is_active": true
   }
 ]
