@@ -12,8 +12,8 @@
     "id": 4,
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
-    "price_usd": 0.85,
-    "stock": 20,
+    "price_usd": 0.8,
+    "stock": 16,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.2,
-    "stock": 11,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
