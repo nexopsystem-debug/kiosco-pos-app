@@ -763,5 +763,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961938-jpg_08ce067a-1796092345954.jpg",
     "is_active": true
+  },
+  {
+    "id": 97,
+    "name": "Desodorante de sobre Speed Stick",
+    "category": "Varios",
+    "price_usd": 0.6,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961963-jpg_0cecf58c-1796092379995.jpg",
+    "is_active": true
   }
 ]
