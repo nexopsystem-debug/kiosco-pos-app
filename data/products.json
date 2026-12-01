@@ -772,5 +772,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961963-jpg_0cecf58c-1796092379995.jpg",
     "is_active": true
+  },
+  {
+    "id": 98,
+    "name": "Jabon de baño Harmony",
+    "category": "Varios",
+    "price_usd": 1.2,
+    "stock": 6,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961945-jpg_fdb972ef-1796092436105.jpg",
+    "is_active": true
   }
 ]
