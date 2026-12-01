@@ -664,5 +664,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412678-1796083331636.jpg",
     "is_active": true
+  },
+  {
+    "id": 86,
+    "name": "Freegells Gum Hierbabuena",
+    "category": "Snacks",
+    "price_usd": 0.7,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412679-1796083511472.jpg",
+    "is_active": true
   }
 ]
