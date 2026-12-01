@@ -319,7 +319,7 @@
     "name": "Speed Max",
     "category": "Bebidas",
     "price_usd": 1.1,
-    "stock": 21,
+    "stock": 22,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795580291859.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.1,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -699,6 +699,15 @@
     "price_usd": 0.5,
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412707-1796084263074.jpg",
+    "is_active": true
+  },
+  {
+    "id": 90,
+    "name": "Chupetas",
+    "category": "Caramelos",
+    "price_usd": 0.5,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961994-jpg_63f5453b-1796092133392.jpg",
     "is_active": true
   }
 ]
