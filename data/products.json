@@ -727,5 +727,14 @@
     "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961984-jpg_cd483f51-1796092205703.jpg",
     "is_active": true
+  },
+  {
+    "id": 93,
+    "name": "Chimo Apureño Azul",
+    "category": "Cigarros",
+    "price_usd": 0.9,
+    "stock": 8,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961973-jpg_d2a537a8-1796092250799.jpg",
+    "is_active": true
   }
 ]
