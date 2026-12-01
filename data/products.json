@@ -745,5 +745,14 @@
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962004-jpg_8fd528a7-1796092281326.jpg",
     "is_active": true
+  },
+  {
+    "id": 95,
+    "name": "Toallitas Humeda Minlot",
+    "category": "Varios",
+    "price_usd": 2.4,
+    "stock": 5,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961954-jpg_cb21a7dd-1796092311609.jpg",
+    "is_active": true
   }
 ]
