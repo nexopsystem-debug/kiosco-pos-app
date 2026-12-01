@@ -862,5 +862,14 @@
     "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b2162437-1796095044145.jpg",
     "is_active": true
+  },
+  {
+    "id": 108,
+    "name": "Mentos Fresa",
+    "category": "Caramelos",
+    "price_usd": 0.9,
+    "stock": 12,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_e703972f-1796095514269.jpg",
+    "is_active": true
   }
 ]
