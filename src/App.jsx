@@ -1185,7 +1185,14 @@ export default function App() {
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const currentScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
+          const currentScrollY = Math.max(
+            0,
+            window.scrollY ||
+            window.pageYOffset ||
+            document.documentElement.scrollTop ||
+            document.body.scrollTop ||
+            0
+          );
 
           // Mostrar botón flotante de subir si el scroll supera los 250px
           setShowScrollTop(currentScrollY > 250);
@@ -1201,11 +1208,11 @@ export default function App() {
           const diff = currentScrollY - lastScrollY;
 
           // Umbral para evitar parpadeos por micro-movimientos o inercia táctil
-          if (diff > 8 && currentScrollY > 90) {
+          if (diff > 8 && currentScrollY > 80) {
             // Scroll hacia abajo: ocultar menú superior
             setShowHeader(false);
             lastScrollY = currentScrollY;
-          } else if (diff < -5) {
+          } else if (diff < -3) {
             // Scroll hacia arriba: reaparecer y desplegarse inmediatamente
             setShowHeader(true);
             lastScrollY = currentScrollY;
@@ -1218,7 +1225,11 @@ export default function App() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    document.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   const scrollToTop = () => {
@@ -2151,7 +2162,7 @@ export default function App() {
       {/* ============================================================ */}
       {/* 1. ENCABEZADO SUPERIOR LIMPIO Y PROFESIONAL                 */}
       {/* ============================================================ */}
-      <header className={`sticky top-0 z-30 bg-slate-900 text-white shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 transition-transform duration-300 ease-in-out will-change-transform ${
+      <header className={`sticky top-0 z-40 bg-slate-900 text-white shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 transition-transform duration-300 ease-in-out will-change-transform ${
         showHeader ? 'translate-y-0' : '-translate-y-full'
       }`}>
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 sm:gap-3">
@@ -2185,55 +2196,57 @@ export default function App() {
             </div>
           </div>
 
-          {/* Fila 2 en móvil / Centro en desktop: Selector de Vistas (5 Pestañas) */}
-          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner w-full md:w-auto overflow-x-auto scrollbar-none gap-1">
-            <button
-              onClick={() => setActiveTab('pos')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
-                activeTab === 'pos'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <ShoppingCart className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-              <span>Venta</span>
-              {totalItemsCount > 0 && (
-                <span className="bg-slate-900 text-emerald-400 text-[10px] font-black px-1.5 py-0.2 rounded-full">
-                  {totalItemsCount}
-                </span>
-              )}
-            </button>
+          {/* Fila 2 en móvil / Centro en desktop: Selector de Vistas Centrado (Venta, Almacén, Contabilidad) */}
+          <div className="w-full md:w-auto flex justify-center items-center">
+            <div className="inline-flex items-center justify-center bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner gap-1 mx-auto">
+              <button
+                onClick={() => setActiveTab('pos')}
+                className={`px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all ${
+                  activeTab === 'pos'
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <ShoppingCart className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+                <span>Venta</span>
+                {totalItemsCount > 0 && (
+                  <span className="bg-slate-900 text-emerald-400 text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                    {totalItemsCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              onClick={() => {
-                handleRequestAdminAccess('inventory');
-                loadInventoryBatches();
-              }}
-              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
-                activeTab === 'inventory'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Warehouse className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-              <span>Almacén</span>
-              {isAdminUnlocked ? (
-                <Unlock className="w-3 h-3 text-emerald-300 ml-0.5 shrink-0" />
-              ) : (
-                <Lock className="w-3 h-3 text-slate-400 ml-0.5 shrink-0" />
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('accounting')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
-                activeTab === 'accounting'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-              <span>Contabilidad</span>
-            </button>
+              <button
+                onClick={() => {
+                  handleRequestAdminAccess('inventory');
+                  loadInventoryBatches();
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all ${
+                  activeTab === 'inventory'
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Warehouse className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+                <span>Almacén</span>
+                {isAdminUnlocked ? (
+                  <Unlock className="w-3 h-3 text-emerald-300 ml-0.5 shrink-0" />
+                ) : (
+                  <Lock className="w-3 h-3 text-slate-400 ml-0.5 shrink-0" />
+                )}
+              </button>
+              <button
+                onClick={() => setActiveTab('accounting')}
+                className={`px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all ${
+                  activeTab === 'accounting'
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+                <span>Contabilidad</span>
+              </button>
+            </div>
           </div>
 
           {/* Badge de Tasa Fija en Desktop (oculto en móvil para no duplicar) */}
