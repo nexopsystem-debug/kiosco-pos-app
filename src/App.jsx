@@ -1172,31 +1172,49 @@ export default function App() {
     }
   }, [activeTab, accountingPeriod]);
 
+  // Asegurar barra visible al cambiar de pestaña
+  useEffect(() => {
+    setShowHeader(true);
+  }, [activeTab]);
+
   // Control de scroll para botón flotante "Subir" y barra superior inteligente (auto-hide en scroll down, show en scroll up)
   useEffect(() => {
-    let prevScroll = window.scrollY;
+    let lastScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
+    let ticking = false;
+
     const handleScroll = () => {
-      const currentScroll = window.scrollY;
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
 
-      // Mostrar botón flotante de subir si el scroll supera los 250px
-      if (currentScroll > 250) {
-        setShowScrollTop(true);
-      } else {
-        setShowScrollTop(false);
+          // Mostrar botón flotante de subir si el scroll supera los 250px
+          setShowScrollTop(currentScrollY > 250);
+
+          // Barra superior inteligente: siempre visible cerca del tope superior (primeros 50px)
+          if (currentScrollY <= 50) {
+            setShowHeader(true);
+            lastScrollY = currentScrollY;
+            ticking = false;
+            return;
+          }
+
+          const diff = currentScrollY - lastScrollY;
+
+          // Umbral para evitar parpadeos por micro-movimientos o inercia táctil
+          if (diff > 8 && currentScrollY > 90) {
+            // Scroll hacia abajo: ocultar menú superior
+            setShowHeader(false);
+            lastScrollY = currentScrollY;
+          } else if (diff < -5) {
+            // Scroll hacia arriba: reaparecer y desplegarse inmediatamente
+            setShowHeader(true);
+            lastScrollY = currentScrollY;
+          }
+
+          ticking = false;
+        });
+        ticking = true;
       }
-
-      // Barra superior inteligente: siempre visible cerca del tope superior
-      if (currentScroll <= 30) {
-        setShowHeader(true);
-      } else if (currentScroll > prevScroll && currentScroll > 80) {
-        // Haciendo scroll hacia abajo: ocultar suavemente
-        setShowHeader(false);
-      } else if (currentScroll < prevScroll) {
-        // Haciendo scroll hacia arriba: desplegar inmediatamente
-        setShowHeader(true);
-      }
-
-      prevScroll = currentScroll;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -1204,6 +1222,7 @@ export default function App() {
   }, []);
 
   const scrollToTop = () => {
+    setShowHeader(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2132,7 +2151,7 @@ export default function App() {
       {/* ============================================================ */}
       {/* 1. ENCABEZADO SUPERIOR LIMPIO Y PROFESIONAL                 */}
       {/* ============================================================ */}
-      <header className={`sticky top-0 z-30 bg-slate-900 text-white shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 transition-transform duration-300 ease-in-out ${
+      <header className={`sticky top-0 z-30 bg-slate-900 text-white shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 transition-transform duration-300 ease-in-out will-change-transform ${
         showHeader ? 'translate-y-0' : '-translate-y-full'
       }`}>
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 sm:gap-3">
