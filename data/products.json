@@ -709,5 +709,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961994-jpg_63f5453b-1796092133392.jpg",
     "is_active": true
+  },
+  {
+    "id": 91,
+    "name": "Cheesetris",
+    "category": "Snacks",
+    "price_usd": 2.4,
+    "stock": 3,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962015-png_2a4e94b1-1796092149536.jpg",
+    "is_active": true
   }
 ]
