@@ -844,5 +844,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_bea26c-1796094909207.jpg",
     "is_active": true
+  },
+  {
+    "id": 106,
+    "name": "Chocolate Galak Tubito",
+    "category": "Chocolates",
+    "price_usd": 0.6,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_148f2721-1796094924307.jpg",
+    "is_active": true
   }
 ]
