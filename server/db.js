@@ -165,6 +165,32 @@ async function initDatabase() {
         source VARCHAR(50),
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
+
+      CREATE TABLE IF NOT EXISTS inventory_batches (
+        id SERIAL PRIMARY KEY,
+        provider_name VARCHAR(255) DEFAULT 'Proveedor General',
+        invoice_number VARCHAR(100),
+        notes TEXT,
+        total_cost_usd NUMERIC(10, 2) DEFAULT 0,
+        total_items_count INT DEFAULT 0,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS inventory_batch_items (
+        id SERIAL PRIMARY KEY,
+        batch_id INT REFERENCES inventory_batches(id) ON DELETE CASCADE,
+        product_id INT REFERENCES products(id) ON DELETE SET NULL,
+        product_name VARCHAR(255) NOT NULL,
+        quantity INT NOT NULL,
+        cost_usd NUMERIC(10, 2) NOT NULL DEFAULT 0,
+        sale_price_usd NUMERIC(10, 2) NOT NULL DEFAULT 0,
+        subtotal_cost_usd NUMERIC(10, 2) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+
+      ALTER TABLE sales ADD COLUMN IF NOT EXISTS vuelto_usd NUMERIC(10, 2) DEFAULT 0;
+      ALTER TABLE sales ADD COLUMN IF NOT EXISTS vuelto_bs NUMERIC(15, 2) DEFAULT 0;
+      ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(10, 2) DEFAULT 0;
     `);
 
     // Seed de productos de prueba si está vacía

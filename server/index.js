@@ -821,53 +821,74 @@ app.post('/api/sales', async (req, res) => {
     let itemsCount = 0;
     const lowStockAlerts = [];
     const createdAt = req.body.offline_created_at ? new Date(req.body.offline_created_at) : new Date();
+    const vueltoUsd = parseFloat(req.body.vuelto_usd) || 0;
+    const vueltoBs = parseFloat(req.body.vuelto_bs) || 0;
 
-    // Calcular y validar items
+    // Calcular y validar items (soporta productos físicos y servicios como Recargas / Avances)
     for (const item of items) {
-      const pRes = await client.query('SELECT id, name, price_usd, stock FROM products WHERE id = $1 FOR UPDATE', [item.id]);
-      if (!pRes.rows.length) {
-        throw new Error(`Producto con ID ${item.id} no encontrado`);
-      }
-      const p = pRes.rows[0];
-      const qty = parseInt(item.quantity, 10);
-      const subtotal = parseFloat(p.price_usd) * qty;
-      totalUsd += subtotal;
-      itemsCount += qty;
+      if (item.is_service || !item.id || typeof item.id === 'string' || item.id < 0) {
+        const qty = parseInt(item.quantity, 10) || 1;
+        const price = parseFloat(item.price_usd) || 0;
+        const subtotal = price * qty;
+        totalUsd += subtotal;
+        itemsCount += qty;
+      } else {
+        const pRes = await client.query('SELECT id, name, price_usd, stock FROM products WHERE id = $1 FOR UPDATE', [item.id]);
+        if (!pRes.rows.length) {
+          throw new Error(`Producto con ID ${item.id} no encontrado`);
+        }
+        const p = pRes.rows[0];
+        const qty = parseInt(item.quantity, 10);
+        const subtotal = parseFloat(p.price_usd) * qty;
+        totalUsd += subtotal;
+        itemsCount += qty;
 
-      // Descontar inventario y detectar stock bajo (< 5)
-      const updRes = await client.query(
-        'UPDATE products SET stock = GREATEST(0, stock - $1) WHERE id = $2 RETURNING id, name, stock',
-        [qty, item.id]
-      );
-      const newStock = updRes.rows[0].stock;
-      if (newStock < 5) {
-        lowStockAlerts.push({ id: item.id, name: updRes.rows[0].name, stock: newStock });
+        // Descontar inventario y detectar stock bajo (< 5)
+        const updRes = await client.query(
+          'UPDATE products SET stock = GREATEST(0, stock - $1) WHERE id = $2 RETURNING id, name, stock',
+          [qty, item.id]
+        );
+        const newStock = updRes.rows[0].stock;
+        if (newStock < 5) {
+          lowStockAlerts.push({ id: item.id, name: updRes.rows[0].name, stock: newStock });
+        }
       }
     }
 
     const totalBs = parseFloat((totalUsd * rate).toFixed(2));
     const saleNumber = req.body.sale_number || ('V-' + Date.now().toString().slice(-6));
 
-    // Insertar venta (admite timestamp original si proviene de sincronización offline)
+    // Insertar venta (incluyendo vuelto entregado)
     const saleRes = await client.query(
-      `INSERT INTO sales (sale_number, total_usd, total_bs, exchange_rate, items_count, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, sale_number, total_usd, total_bs, created_at`,
-      [saleNumber, totalUsd, totalBs, rate, itemsCount, createdAt]
+      `INSERT INTO sales (sale_number, total_usd, total_bs, exchange_rate, items_count, created_at, vuelto_usd, vuelto_bs)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, sale_number, total_usd, total_bs, created_at, vuelto_usd, vuelto_bs`,
+      [saleNumber, totalUsd, totalBs, rate, itemsCount, createdAt, vueltoUsd, vueltoBs]
     );
     const saleId = saleRes.rows[0].id;
 
     // Insertar items de venta
     for (const item of items) {
-      const pRes = await client.query('SELECT name, price_usd FROM products WHERE id = $1', [item.id]);
-      const p = pRes.rows[0];
-      const qty = parseInt(item.quantity, 10);
-      const subtotal = parseFloat(p.price_usd) * qty;
+      if (item.is_service || !item.id || typeof item.id === 'string' || item.id < 0) {
+        const qty = parseInt(item.quantity, 10) || 1;
+        const price = parseFloat(item.price_usd) || 0;
+        const subtotal = price * qty;
+        await client.query(
+          `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [saleId, null, item.name || 'Servicio', qty, price, subtotal]
+        );
+      } else {
+        const pRes = await client.query('SELECT name, price_usd FROM products WHERE id = $1', [item.id]);
+        const p = pRes.rows[0];
+        const qty = parseInt(item.quantity, 10);
+        const subtotal = parseFloat(p.price_usd) * qty;
 
-      await client.query(
-        `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [saleId, item.id, p.name, qty, p.price_usd, subtotal]
-      );
+        await client.query(
+          `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [saleId, item.id, p.name, qty, p.price_usd, subtotal]
+        );
+      }
     }
 
     // Insertar métodos de pago
@@ -922,6 +943,7 @@ app.get('/api/sales', async (req, res) => {
   try {
     const result = await db.query(
       `SELECT s.id, s.sale_number, s.total_usd, s.total_bs, s.items_count, s.created_at,
+              COALESCE(s.vuelto_usd, 0) as vuelto_usd, COALESCE(s.vuelto_bs, 0) as vuelto_bs,
               COALESCE(json_agg(json_build_object('method', p.payment_method, 'usd', p.amount_usd, 'bs', p.amount_bs)) FILTER (WHERE p.id IS NOT NULL), '[]') as payments
        FROM sales s
        LEFT JOIN sale_payments p ON s.id = p.sale_id
@@ -930,6 +952,134 @@ app.get('/api/sales', async (req, res) => {
        LIMIT 50`
     );
     res.json({ success: true, sales: result.rows });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Registrar entrada de lote de inventario / compras a proveedores
+app.post('/api/inventory-batches', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { provider_name, invoice_number, notes, items } = req.body;
+
+    if (!items || !items.length) {
+      return res.status(400).json({ success: false, error: 'Debe ingresar al menos un producto en la entrada' });
+    }
+
+    let totalCostUsd = 0;
+    let totalItemsCount = 0;
+
+    for (const it of items) {
+      const qty = parseInt(it.quantity, 10) || 0;
+      const cost = parseFloat(it.cost_usd) || 0;
+      totalCostUsd += (qty * cost);
+      totalItemsCount += qty;
+    }
+
+    const batchRes = await client.query(
+      `INSERT INTO inventory_batches (provider_name, invoice_number, notes, total_cost_usd, total_items_count)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id, provider_name, invoice_number, notes, total_cost_usd, total_items_count, created_at`,
+      [provider_name || 'Proveedor General', invoice_number || null, notes || null, parseFloat(totalCostUsd.toFixed(2)), totalItemsCount]
+    );
+    const batchId = batchRes.rows[0].id;
+
+    for (const it of items) {
+      const qty = parseInt(it.quantity, 10) || 0;
+      const cost = parseFloat(it.cost_usd) || 0;
+      const salePrice = parseFloat(it.sale_price_usd) || 0;
+      const subtotalCost = parseFloat((qty * cost).toFixed(2));
+      let prodId = it.product_id ? parseInt(it.product_id, 10) : null;
+      let prodName = it.product_name || 'Producto';
+
+      if (prodId) {
+        // Actualizar stock del producto existente y su costo/precio
+        await client.query(
+          `UPDATE products 
+           SET stock = stock + $1, 
+               cost_usd = $2, 
+               price_usd = CASE WHEN $3 > 0 THEN $3 ELSE price_usd END
+           WHERE id = $4`,
+          [qty, cost, salePrice, prodId]
+        );
+      } else {
+        // Si no existe, crear producto nuevo en catálogo
+        const newProd = await client.query(
+          `INSERT INTO products (name, category, price_usd, cost_usd, stock)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [prodName, it.category || 'Víveres', salePrice > 0 ? salePrice : (cost > 0 ? parseFloat((cost * 1.3).toFixed(2)) : 1.00), cost, qty]
+        );
+        prodId = newProd.rows[0].id;
+      }
+
+      await client.query(
+        `INSERT INTO inventory_batch_items (batch_id, product_id, product_name, quantity, cost_usd, sale_price_usd, subtotal_cost_usd)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [batchId, prodId, prodName, qty, cost, salePrice, subtotalCost]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    // Sincronizar catálogo actualizado a GitHub en segundo plano si está configurado
+    if (typeof syncProductsToGithub === 'function') {
+      syncProductsToGithub().catch(e => console.warn('Sync GitHub error tras lote:', e.message));
+    }
+
+    res.json({
+      success: true,
+      batch: batchRes.rows[0]
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// Listar histórico de entradas de inventario / compras
+app.get('/api/inventory-batches', async (req, res) => {
+  try {
+    const batchesRes = await db.query(`
+      SELECT b.id, b.provider_name, b.invoice_number, b.notes, b.total_cost_usd, b.total_items_count, b.created_at,
+             COALESCE(
+               json_agg(
+                 json_build_object(
+                   'id', bi.id,
+                   'product_id', bi.product_id,
+                   'product_name', bi.product_name,
+                   'quantity', bi.quantity,
+                   'cost_usd', bi.cost_usd,
+                   'sale_price_usd', bi.sale_price_usd,
+                   'subtotal_cost_usd', bi.subtotal_cost_usd,
+                   'unit_profit_usd', ROUND((bi.sale_price_usd - bi.cost_usd)::numeric, 2),
+                   'margin_pct', CASE WHEN bi.sale_price_usd > 0 THEN ROUND(((bi.sale_price_usd - bi.cost_usd) / bi.sale_price_usd * 100)::numeric, 1) ELSE 0 END,
+                   'total_profit_usd', ROUND(((bi.sale_price_usd - bi.cost_usd) * bi.quantity)::numeric, 2)
+                 )
+               ) FILTER (WHERE bi.id IS NOT NULL), '[]'
+             ) as items
+      FROM inventory_batches b
+      LEFT JOIN inventory_batch_items bi ON b.id = bi.batch_id
+      GROUP BY b.id
+      ORDER BY b.created_at DESC
+      LIMIT 100
+    `);
+
+    const summaryRes = await db.query(`
+      SELECT 
+        COUNT(DISTINCT id) as total_batches,
+        COALESCE(SUM(total_cost_usd), 0) as total_invested_usd,
+        COALESCE(SUM(total_items_count), 0) as total_items_received
+      FROM inventory_batches
+    `);
+
+    res.json({
+      success: true,
+      batches: batchesRes.rows,
+      summary: summaryRes.rows[0]
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

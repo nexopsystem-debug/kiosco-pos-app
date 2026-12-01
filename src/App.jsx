@@ -41,7 +41,13 @@ import {
   Wifi,
   WifiOff,
   ArrowUp,
-  ArrowDownAZ
+  ArrowDownAZ,
+  Truck,
+  PackagePlus,
+  Percent,
+  Zap,
+  HandCoins,
+  SmartphoneCharging
 } from 'lucide-react';
 
 const PRESET_IMAGES = [
@@ -190,12 +196,125 @@ export default function App() {
   const [warehouseSortOrder, setWarehouseSortOrder] = useState('recent'); // 'recent' | 'alpha'
   const [highlightedProductId, setHighlightedProductId] = useState(null);
 
+  // Estados para Servicios: Recargas y Avances
+  const [serviceSale, setServiceSale] = useState(null);
+  const [recargaForm, setRecargaForm] = useState({
+    operator: 'Movistar',
+    targetNumber: '',
+    amountUsd: ''
+  });
+  const [avanceForm, setAvanceForm] = useState({
+    customerName: '',
+    amountUsd: ''
+  });
+
+  // Estados para Registro de Vuelto Entregado
+  const [vueltoEntregadoUsd, setVueltoEntregadoUsd] = useState('');
+  const [vueltoEntregadoBs, setVueltoEntregadoBs] = useState('');
+
+  // Estados para Entradas de Mercancía / Proveedores (Almacén)
+  const [inventorySubTab, setInventorySubTab] = useState('catalog'); // 'catalog' | 'batches'
+  const [batches, setBatches] = useState([]);
+  const [batchesSummary, setBatchesSummary] = useState(null);
+  const [loadingBatches, setLoadingBatches] = useState(false);
+  const [showBatchModal, setShowBatchModal] = useState(false);
+  const [batchForm, setBatchForm] = useState({
+    provider_name: '',
+    invoice_number: '',
+    notes: '',
+    items: [
+      { product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }
+    ]
+  });
+  const [savingBatch, setSavingBatch] = useState(false);
+
   // Toast Helper
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage('');
     }, 4500);
+  };
+
+  // Cargar historial de entradas de mercancía / proveedores
+  const loadInventoryBatches = async () => {
+    setLoadingBatches(true);
+    try {
+      const res = await fetch('/api/inventory-batches');
+      const data = await res.json();
+      if (data.success) {
+        setBatches(data.batches || []);
+        setBatchesSummary(data.summary || null);
+      }
+    } catch (err) {
+      console.error('Error al cargar historial de entradas:', err);
+    } finally {
+      setLoadingBatches(false);
+    }
+  };
+
+  // Abrir modal de cobro para servicios (Recargas / Avances)
+  const handleOpenServicePayment = (serviceData) => {
+    setServiceSale(serviceData);
+    setPaymentMethods({
+      divisas: { selected: false, amountUsd: '', amountBs: '' },
+      pagoMovil: { selected: false, amountUsd: '', amountBs: '' },
+      puntoVenta: { selected: false, amountUsd: '', amountBs: '' },
+      efectivoBs: { selected: false, amountUsd: '', amountBs: '' }
+    });
+    setCashReceivedUsd('');
+    setVueltoEntregadoUsd('');
+    setVueltoEntregadoBs('');
+    setShowPaymentModal(true);
+  };
+
+  // Guardar entrada de mercancía por lote
+  const handleSaveBatch = async (e) => {
+    e?.preventDefault();
+    const validItems = batchForm.items.filter(it => it.product_name.trim() && parseInt(it.quantity, 10) > 0);
+    if (validItems.length === 0) {
+      alert('Debes ingresar al menos un producto válido con cantidad mayor a 0');
+      return;
+    }
+
+    setSavingBatch(true);
+    try {
+      const res = await fetch('/api/inventory-batches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider_name: batchForm.provider_name.trim() || 'Proveedor General',
+          invoice_number: batchForm.invoice_number.trim(),
+          notes: batchForm.notes.trim(),
+          items: validItems.map(it => ({
+            product_id: it.product_id ? parseInt(it.product_id, 10) : null,
+            product_name: it.product_name.trim(),
+            quantity: parseInt(it.quantity, 10),
+            cost_usd: parseFloat(it.cost_usd) || 0,
+            sale_price_usd: parseFloat(it.sale_price_usd) || 0
+          }))
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('📦 ¡Entrada de mercancía registrada exitosamente!');
+        setShowBatchModal(false);
+        setBatchForm({
+          provider_name: '',
+          invoice_number: '',
+          notes: '',
+          items: [{ product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }]
+        });
+        loadProducts();
+        loadInventoryBatches();
+      } else {
+        alert('Error al registrar entrada: ' + (data.error || 'Ocurrió un error'));
+      }
+    } catch (err) {
+      alert('Fallo de conexión al registrar entrada: ' + err.message);
+    } finally {
+      setSavingBatch(false);
+    }
   };
 
   // Cargar productos y tasa inicial con soporte de caché offline
@@ -599,26 +718,28 @@ export default function App() {
     return Object.keys(paymentMethods).filter(k => paymentMethods[k].selected);
   }, [paymentMethods]);
 
+  // Montos activos de la venta en curso (carrito normal o servicio como Recargas/Avances)
+  const currentSaleUsd = serviceSale ? serviceSale.amountUsd : totalUsd;
+  const currentSaleBs = serviceSale ? parseFloat((serviceSale.amountUsd * exchangeRate).toFixed(2)) : totalBs;
+  const currentSaleItemsCount = serviceSale ? 1 : totalItemsCount;
+
   // Suma de montos asignados en USD cuando hay múltiples métodos seleccionados
   const totalAssignedUsd = useMemo(() => {
-    if (selectedPaymentKeys.length === 0) {
-      return 0;
-    }
-    if (selectedPaymentKeys.length === 1) {
-      return totalUsd;
-    }
+    if (selectedPaymentKeys.length === 0) return 0;
+    if (selectedPaymentKeys.length === 1) return currentSaleUsd;
     return selectedPaymentKeys.reduce((acc, k) => {
       const val = parseFloat(paymentMethods[k].amountUsd);
       return acc + (isNaN(val) ? 0 : val);
     }, 0);
-  }, [paymentMethods, selectedPaymentKeys, totalUsd]);
+  }, [paymentMethods, selectedPaymentKeys, currentSaleUsd]);
 
   const remainingToAssignUsd = useMemo(() => {
-    return parseFloat((totalUsd - totalAssignedUsd).toFixed(2));
-  }, [totalUsd, totalAssignedUsd]);
+    return parseFloat((currentSaleUsd - totalAssignedUsd).toFixed(2));
+  }, [currentSaleUsd, totalAssignedUsd]);
 
   const handleOpenPayment = () => {
     if (totalItemsCount === 0) return;
+    setServiceSale(null);
     setPaymentMethods({
       divisas: { selected: false, amountUsd: '', amountBs: '' },
       pagoMovil: { selected: false, amountUsd: '', amountBs: '' },
@@ -626,6 +747,8 @@ export default function App() {
       efectivoBs: { selected: false, amountUsd: '', amountBs: '' }
     });
     setCashReceivedUsd('');
+    setVueltoEntregadoUsd('');
+    setVueltoEntregadoBs('');
     setShowPaymentModal(true);
   };
 
@@ -647,31 +770,30 @@ export default function App() {
 
       const selectedKeys = Object.keys(newMethods).filter(k => newMethods[k].selected);
 
-      // Si no queda ningún método seleccionado, limpiar montos y vuelto
       if (selectedKeys.length === 0) {
         setCashReceivedUsd('');
+        setVueltoEntregadoUsd('');
+        setVueltoEntregadoBs('');
         return newMethods;
       }
 
-      // Si queda un único método, asignarle automáticamente el 100% de la venta
       if (selectedKeys.length === 1) {
         const onlyKey = selectedKeys[0];
         newMethods[onlyKey] = {
           ...newMethods[onlyKey],
-          amountUsd: totalUsd.toFixed(2),
-          amountBs: totalBs.toFixed(2)
+          amountUsd: currentSaleUsd.toFixed(2),
+          amountBs: currentSaleBs.toFixed(2)
         };
         if (onlyKey === 'divisas') {
-          setCashReceivedUsd(totalUsd.toString());
+          setCashReceivedUsd(currentSaleUsd.toString());
         } else {
           setCashReceivedUsd('');
         }
       } else if (willBeSelected) {
-        // Si activamos un método nuevo en pago mixto, sugerirle el restante
         const sumOthers = selectedKeys
           .filter(k => k !== key)
           .reduce((acc, k) => acc + (parseFloat(newMethods[k].amountUsd) || 0), 0);
-        const rem = Math.max(0, parseFloat((totalUsd - sumOthers).toFixed(2)));
+        const rem = Math.max(0, parseFloat((currentSaleUsd - sumOthers).toFixed(2)));
         if (rem > 0) {
           newMethods[key].amountUsd = rem.toFixed(2);
           newMethods[key].amountBs = (rem * exchangeRate).toFixed(2);
@@ -713,7 +835,7 @@ export default function App() {
     const sumOthers = selectedPaymentKeys
       .filter(k => k !== targetKey)
       .reduce((acc, k) => acc + (parseFloat(paymentMethods[k].amountUsd) || 0), 0);
-    const rem = Math.max(0, parseFloat((totalUsd - sumOthers).toFixed(2)));
+    const rem = Math.max(0, parseFloat((currentSaleUsd - sumOthers).toFixed(2)));
     setPaymentMethods(prev => ({
       ...prev,
       [targetKey]: {
@@ -730,7 +852,7 @@ export default function App() {
     const received = parseFloat(cashReceivedUsd) || 0;
     const assignedDivisas = selectedPaymentKeys.length > 1
       ? (parseFloat(paymentMethods.divisas.amountUsd) || 0)
-      : totalUsd;
+      : currentSaleUsd;
     const diff = received - assignedDivisas;
     if (diff > 0 && assignedDivisas > 0) {
       return {
@@ -739,17 +861,29 @@ export default function App() {
       };
     }
     return { usd: 0, bs: 0 };
-  }, [cashReceivedUsd, totalUsd, exchangeRate, paymentMethods, selectedPaymentKeys]);
+  }, [cashReceivedUsd, currentSaleUsd, exchangeRate, paymentMethods, selectedPaymentKeys]);
 
   // Concretar Venta
   const handleConfirmSale = async () => {
     try {
-      const items = Object.entries(cart)
+      const items = serviceSale ? [
+        {
+          is_service: true,
+          service_type: serviceSale.service_type,
+          product_name: serviceSale.title,
+          recipient: serviceSale.recipient,
+          requested_amount: serviceSale.requestedAmount,
+          commission_pct: 20,
+          quantity: 1,
+          price_usd: serviceSale.amountUsd,
+          price_bs: serviceSale.amountBs
+        }
+      ] : Object.entries(cart)
         .filter(([_, qty]) => qty > 0)
         .map(([id, qty]) => ({ id: parseInt(id, 10), quantity: qty }));
 
       if (items.length === 0) {
-        alert('No hay productos en la venta actual');
+        alert('No hay productos o servicios en la venta actual');
         return;
       }
 
@@ -771,16 +905,15 @@ export default function App() {
         const key = selectedPaymentKeys[0];
         payments.push({
           method: methodNames[key],
-          amount_usd: totalUsd,
-          amount_bs: totalBs
+          amount_usd: currentSaleUsd,
+          amount_bs: currentSaleBs
         });
       } else {
-        // En pago mixto validamos que los montos sumen exactamente el total
         if (Math.abs(remainingToAssignUsd) > 0.01) {
           if (remainingToAssignUsd > 0) {
-            alert(`⚠️ Falta asignar $${remainingToAssignUsd.toFixed(2)} (${(remainingToAssignUsd * exchangeRate).toLocaleString('es-VE')} Bs) para cubrir el total de la venta.`);
+            alert(`⚠️ Falta asignar $${remainingToAssignUsd.toFixed(2)} (${(remainingToAssignUsd * exchangeRate).toLocaleString('es-VE')} Bs) para cubrir el total.`);
           } else {
-            alert(`⚠️ La suma de los métodos supera el total de la venta por $${Math.abs(remainingToAssignUsd).toFixed(2)}. Por favor ajusta los montos.`);
+            alert(`⚠️ La suma de los métodos supera el total por $${Math.abs(remainingToAssignUsd).toFixed(2)}. Por favor ajusta los montos.`);
           }
           return;
         }
@@ -803,6 +936,9 @@ export default function App() {
         return;
       }
 
+      const finalVueltoUsd = parseFloat(vueltoEntregadoUsd) || (vueltoCalculado.usd > 0 ? vueltoCalculado.usd : 0);
+      const finalVueltoBs = parseFloat(vueltoEntregadoBs) || (vueltoCalculado.bs > 0 ? vueltoCalculado.bs : 0);
+
       let res;
       let data;
       let isOfflineSale = false;
@@ -811,7 +947,12 @@ export default function App() {
         res = await fetch('/api/sales', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items, payments })
+          body: JSON.stringify({
+            items,
+            payments,
+            vuelto_usd: finalVueltoUsd,
+            vuelto_bs: finalVueltoBs
+          })
         });
         if (res.ok) {
           data = await res.json();
@@ -826,70 +967,97 @@ export default function App() {
       if (!isOfflineSale && data && data.success) {
         setLastSaleData({
           ...data.sale,
-          itemsCount: totalItemsCount,
-          vuelto: vueltoCalculado,
-          payments: payments
+          itemsCount: currentSaleItemsCount,
+          vuelto: { usd: finalVueltoUsd, bs: finalVueltoBs },
+          vuelto_usd: finalVueltoUsd,
+          vuelto_bs: finalVueltoBs,
+          payments: payments,
+          serviceTitle: serviceSale ? serviceSale.title : null
         });
         setShowPaymentModal(false);
         setShowSuccessModal(true);
         setCart({});
-        loadProducts(); // Actualizar inventario en vivo
-        loadAccountingReport(accountingPeriod); // Actualizar contabilidad en tiempo real
+        setVueltoEntregadoUsd('');
+        setVueltoEntregadoBs('');
+        if (serviceSale) {
+          setServiceSale(null);
+          if (serviceSale.service_type === 'recarga') {
+            setRecargaForm(prev => ({ ...prev, targetNumber: '', amountUsd: '' }));
+          } else if (serviceSale.service_type === 'avance') {
+            setAvanceForm(prev => ({ ...prev, customerName: '', amountUsd: '' }));
+          }
+        }
+        loadProducts();
+        loadAccountingReport(accountingPeriod);
 
         if (data.lowStockAlerts && data.lowStockAlerts.length > 0) {
           const names = data.lowStockAlerts.map(a => `${a.name} (${a.stock} disp.)`).join(', ');
           showToast(`⚠️ Alerta Telegram: Stock bajo en ${names}`);
         }
       } else if (isOfflineSale || !res || !res.ok) {
-        // Encolar venta en modo offline (LocalStorage)
         const offlineSaleId = 'OFF-' + Date.now();
         const offlineCreatedAt = new Date().toISOString();
         const offlineSaleRecord = {
           id: offlineSaleId,
           items,
           payments,
-          total_usd: totalFinalUSD,
-          total_bs: totalFinalBS,
+          total_usd: currentSaleUsd,
+          total_bs: currentSaleBs,
           created_at: offlineCreatedAt,
-          itemsCount: totalItemsCount,
-          vuelto: vueltoCalculado,
-          isOffline: true
+          itemsCount: currentSaleItemsCount,
+          vuelto: { usd: finalVueltoUsd, bs: finalVueltoBs },
+          vuelto_usd: finalVueltoUsd,
+          vuelto_bs: finalVueltoBs,
+          isOffline: true,
+          serviceTitle: serviceSale ? serviceSale.title : null
         };
         const updatedQueue = [...offlineSalesQueue, offlineSaleRecord];
         setOfflineSalesQueue(updatedQueue);
         localStorage.setItem('kiosco_offline_sales', JSON.stringify(updatedQueue));
 
-        // Descontar inventario localmente en memoria
-        setProducts(prev => prev.map(p => {
-          const bought = items.find(it => it.id === p.id);
-          if (bought) {
-            return { ...p, stock: Math.max(0, (p.stock || 0) - bought.quantity) };
-          }
-          return p;
-        }));
+        if (!serviceSale) {
+          setProducts(prev => prev.map(p => {
+            const bought = items.find(it => it.id === p.id);
+            if (bought) {
+              return { ...p, stock: Math.max(0, (p.stock || 0) - bought.quantity) };
+            }
+            return p;
+          }));
+        }
 
         setLastSaleData({
           id: offlineSaleId,
-          total_usd: totalFinalUSD,
-          total_bs: totalFinalBS,
+          total_usd: currentSaleUsd,
+          total_bs: currentSaleBs,
           created_at: offlineCreatedAt,
-          itemsCount: totalItemsCount,
-          vuelto: vueltoCalculado,
+          itemsCount: currentSaleItemsCount,
+          vuelto: { usd: finalVueltoUsd, bs: finalVueltoBs },
           payments: payments,
-          isOffline: true
+          isOffline: true,
+          serviceTitle: serviceSale ? serviceSale.title : null
         });
         setShowPaymentModal(false);
         setShowSuccessModal(true);
         setCart({});
+        setVueltoEntregadoUsd('');
+        setVueltoEntregadoBs('');
+        if (serviceSale) {
+          setServiceSale(null);
+          if (serviceSale.service_type === 'recarga') {
+            setRecargaForm(prev => ({ ...prev, targetNumber: '', amountUsd: '' }));
+          } else if (serviceSale.service_type === 'avance') {
+            setAvanceForm(prev => ({ ...prev, customerName: '', amountUsd: '' }));
+          }
+        }
         showToast('📱 Venta guardada en Modo Offline. Se sincronizará automáticamente cuando vuelva internet.');
       } else {
-        alert('Error al registrar venta: ' + (data?.error || 'Desconocido'));
+        alert('Error al registrar la venta: ' + (data?.error || 'Respuesta inválida del servidor'));
       }
-    } catch (err) {
-      alert('Error de conexión al procesar la venta');
+    } catch (error) {
+      console.error('Error al procesar la venta:', error);
+      alert('Ocurrió un error inesperado al procesar la venta.');
     }
   };
-
   // Cargar Reporte
   const fetchReport = async (shift) => {
     try {
@@ -1377,11 +1545,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* Fila 2 en móvil / Centro en desktop: Selector de Vistas */}
-          <div className="grid grid-cols-3 md:flex bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner w-full md:w-auto">
+          {/* Fila 2 en móvil / Centro en desktop: Selector de Vistas (5 Pestañas) */}
+          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner w-full md:w-auto overflow-x-auto scrollbar-none gap-1">
             <button
               onClick={() => setActiveTab('pos')}
-              className={`justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1 transition-all ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
                 activeTab === 'pos'
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
@@ -1396,8 +1564,35 @@ export default function App() {
               )}
             </button>
             <button
-              onClick={() => handleRequestAdminAccess('inventory')}
-              className={`justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1 transition-all ${
+              onClick={() => setActiveTab('recargas')}
+              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
+                activeTab === 'recargas'
+                  ? 'bg-sky-500 text-slate-950 shadow-sm'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <SmartphoneCharging className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+              <span>Recargas</span>
+              <span className="bg-sky-400/20 text-sky-300 text-[9px] font-black px-1 rounded-full">+20%</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('avances')}
+              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
+                activeTab === 'avances'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <HandCoins className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+              <span>Avances</span>
+              <span className="bg-amber-400/20 text-amber-300 text-[9px] font-black px-1 rounded-full">+20%</span>
+            </button>
+            <button
+              onClick={() => {
+                handleRequestAdminAccess('inventory');
+                loadInventoryBatches();
+              }}
+              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
                 activeTab === 'inventory'
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
@@ -1413,7 +1608,7 @@ export default function App() {
             </button>
             <button
               onClick={() => setActiveTab('accounting')}
-              className={`justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1 transition-all ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 shrink-0 transition-all ${
                 activeTab === 'accounting'
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
@@ -1435,7 +1630,7 @@ export default function App() {
         </div>
 
         {/* Barra de Búsqueda y Categorías (Solo en Venta y Almacén) */}
-        {activeTab !== 'accounting' && (
+        {(activeTab === 'pos' || activeTab === 'inventory') && (
           <>
             <div className="max-w-6xl mx-auto mt-2.5">
               <div className="relative">
@@ -1456,6 +1651,45 @@ export default function App() {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Acceso Rápido a Servicios (Recargas y Avances) */}
+            <div className="max-w-6xl mx-auto mt-2.5 grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setActiveTab('recargas')}
+                className="bg-gradient-to-r from-sky-900/60 to-slate-900 border border-sky-500/40 hover:border-sky-400 p-2 sm:p-2.5 rounded-xl flex items-center justify-between text-left transition-all group active:scale-98 shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400 group-hover:scale-105 transition-transform">
+                    <SmartphoneCharging className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black text-white block leading-tight">Recargas</span>
+                    <span className="text-[10px] text-sky-300">Saldo Movistar, Digitel, etc.</span>
+                  </div>
+                </div>
+                <span className="bg-sky-500/20 text-sky-300 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-sky-500/30">
+                  +20%
+                </span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('avances')}
+                className="bg-gradient-to-r from-amber-900/60 to-slate-900 border border-amber-500/40 hover:border-amber-400 p-2 sm:p-2.5 rounded-xl flex items-center justify-between text-left transition-all group active:scale-98 shadow-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 group-hover:scale-105 transition-transform">
+                    <HandCoins className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black text-white block leading-tight">Avances</span>
+                    <span className="text-[10px] text-amber-300">Efectivo en caja</span>
+                  </div>
+                </div>
+                <span className="bg-amber-500/20 text-amber-300 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-amber-500/30">
+                  +20%
+                </span>
+              </button>
             </div>
 
             {/* Categorías Táctiles (Scroll Horizontal) */}
@@ -1667,6 +1901,313 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
+      {/* VISTA: RECARGAS (COMISIÓN 20%)                               */}
+      {/* ============================================================ */}
+      {activeTab === 'recargas' && (
+        <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 bg-sky-100 text-sky-700 rounded-2xl">
+                  <SmartphoneCharging className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-800 leading-tight">Recargas de Saldo y Servicios</h2>
+                  <p className="text-xs text-slate-500">Comisión automática del 20% sobre el monto solicitado</p>
+                </div>
+              </div>
+              <span className="bg-sky-50 text-sky-700 border border-sky-200 text-xs font-black px-2.5 py-1 rounded-xl">
+                +20% Comisión
+              </span>
+            </div>
+
+            {/* Selector de Operadora / Servicio */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">Operadora o Servicio</label>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {['Movistar', 'Digitel', 'Movilnet', 'CANTV', 'SimpleTV', 'Inter'].map(op => (
+                  <button
+                    key={op}
+                    type="button"
+                    onClick={() => setRecargaForm(prev => ({ ...prev, operator: op }))}
+                    className={`py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center ${
+                      recargaForm.operator === op
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {op}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Número telefónico o Contrato */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Número de Teléfono / N° de Cuenta o Contrato
+              </label>
+              <input
+                type="text"
+                value={recargaForm.targetNumber}
+                onChange={e => setRecargaForm(prev => ({ ...prev, targetNumber: e.target.value }))}
+                placeholder="Ej: 0412-1234567 o N° Contrato"
+                className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-sky-500 focus:outline-none"
+              />
+            </div>
+
+            {/* Monto que solicita el cliente ($ USD) */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Monto que solicita el cliente ($ USD)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">$</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  value={recargaForm.amountUsd}
+                  onChange={e => setRecargaForm(prev => ({ ...prev, amountUsd: e.target.value }))}
+                  placeholder="0.00"
+                  className="w-full bg-slate-50 pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 text-lg font-black font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Botones de montos rápidos */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {['2', '3', '5', '10', '15', '20', '30'].map(amt => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setRecargaForm(prev => ({ ...prev, amountUsd: amt }))}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                  >
+                    +${amt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Resumen de cobro en vivo con el 20% */}
+            {parseFloat(recargaForm.amountUsd) > 0 && (
+              <div className="bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-4 space-y-2">
+                <div className="flex justify-between items-center text-xs text-slate-600">
+                  <span>Monto Solicitado de Recarga:</span>
+                  <span className="font-bold font-mono text-slate-800">
+                    ${(parseFloat(recargaForm.amountUsd) || 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-xs text-sky-700">
+                  <span className="font-semibold flex items-center gap-1">
+                    <Percent className="w-3.5 h-3.5" /> Comisión del Servicio (20%):
+                  </span>
+                  <span className="font-bold font-mono">
+                    +${((parseFloat(recargaForm.amountUsd) || 0) * 0.20).toFixed(2)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-sky-200 flex justify-between items-baseline">
+                  <div>
+                    <span className="text-xs font-black uppercase text-sky-900 block leading-none">Total a Cobrar (+20%)</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Tasa: 1.000 Bs/$</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl font-black text-sky-700 font-mono block leading-tight">
+                      ${((parseFloat(recargaForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                    </span>
+                    <span className="text-xs font-bold text-sky-900 font-mono">
+                      {(((parseFloat(recargaForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Barra Fija de Concretar Venta para Recargas */}
+          {parseFloat(recargaForm.amountUsd) > 0 && (
+            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
+              <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
+                    {recargaForm.operator} • {recargaForm.targetNumber || 'Sin número'}
+                  </span>
+                  <span className="text-xl font-black text-sky-700 font-mono">
+                    ${((parseFloat(recargaForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                  </span>
+                  <span className="text-xs text-slate-600 font-semibold ml-2">
+                    ({(((parseFloat(recargaForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const reqAmt = parseFloat(recargaForm.amountUsd);
+                    const totUsd = parseFloat((reqAmt * 1.20).toFixed(2));
+                    handleOpenServicePayment({
+                      service_type: 'recarga',
+                      title: `Recarga ${recargaForm.operator} (${recargaForm.targetNumber || 'N/A'})`,
+                      recipient: recargaForm.targetNumber || recargaForm.operator,
+                      requestedAmount: reqAmt,
+                      amountUsd: totUsd,
+                      amountBs: parseFloat((totUsd * exchangeRate).toFixed(2))
+                    });
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>Concretar Venta</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* VISTA: AVANCES DE EFECTIVO (COMISIÓN 20%)                    */}
+      {/* ============================================================ */}
+      {activeTab === 'avances' && (
+        <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 bg-amber-100 text-amber-700 rounded-2xl">
+                  <HandCoins className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-800 leading-tight">Avance de Efectivo en Caja</h2>
+                  <p className="text-xs text-slate-500">Entrega de efectivo con comisión automática del 20%</p>
+                </div>
+              </div>
+              <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black px-2.5 py-1 rounded-xl">
+                +20% Comisión
+              </span>
+            </div>
+
+            {/* Identificación del cliente */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Nombre del Cliente o Cédula (Opcional)
+              </label>
+              <input
+                type="text"
+                value={avanceForm.customerName}
+                onChange={e => setAvanceForm(prev => ({ ...prev, customerName: e.target.value }))}
+                placeholder="Ej: Carlos Pérez - C.I. 18.234.567"
+                className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
+              />
+            </div>
+
+            {/* Monto que solicita el cliente ($ USD) */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                Monto en efectivo que solicita el cliente ($ USD)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">$</span>
+                <input
+                  type="number"
+                  step="1"
+                  min="1"
+                  value={avanceForm.amountUsd}
+                  onChange={e => setAvanceForm(prev => ({ ...prev, amountUsd: e.target.value }))}
+                  placeholder="0.00"
+                  className="w-full bg-slate-50 pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 text-lg font-black font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Botones de montos rápidos para avances */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {['5', '10', '20', '30', '50', '100'].map(amt => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setAvanceForm(prev => ({ ...prev, amountUsd: amt }))}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                  >
+                    +${amt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Resumen de cobro en vivo con el 20% */}
+            {parseFloat(avanceForm.amountUsd) > 0 && (
+              <div className="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-4 space-y-2">
+                <div className="flex justify-between items-center text-xs text-slate-600">
+                  <span>Efectivo a Entregar al Cliente:</span>
+                  <span className="font-bold font-mono text-slate-800">
+                    ${(parseFloat(avanceForm.amountUsd) || 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-xs text-amber-800">
+                  <span className="font-semibold flex items-center gap-1">
+                    <Percent className="w-3.5 h-3.5" /> Comisión del Avance (20%):
+                  </span>
+                  <span className="font-bold font-mono">
+                    +${((parseFloat(avanceForm.amountUsd) || 0) * 0.20).toFixed(2)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-amber-200 flex justify-between items-baseline">
+                  <div>
+                    <span className="text-xs font-black uppercase text-amber-900 block leading-none">Total a Cobrar al Cliente (+20%)</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Tasa: 1.000 Bs/$</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl font-black text-amber-700 font-mono block leading-tight">
+                      ${((parseFloat(avanceForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                    </span>
+                    <span className="text-xs font-bold text-amber-900 font-mono">
+                      {(((parseFloat(avanceForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Barra Fija de Concretar Venta para Avances */}
+          {parseFloat(avanceForm.amountUsd) > 0 && (
+            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
+              <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
+                    Avance • {avanceForm.customerName || 'Cliente en Caja'}
+                  </span>
+                  <span className="text-xl font-black text-amber-700 font-mono">
+                    ${((parseFloat(avanceForm.amountUsd) || 0) * 1.20).toFixed(2)}
+                  </span>
+                  <span className="text-xs text-slate-600 font-semibold ml-2">
+                    ({(((parseFloat(avanceForm.amountUsd) || 0) * 1.20) * exchangeRate).toLocaleString('es-VE')} Bs)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const reqAmt = parseFloat(avanceForm.amountUsd);
+                    const totUsd = parseFloat((reqAmt * 1.20).toFixed(2));
+                    handleOpenServicePayment({
+                      service_type: 'avance',
+                      title: `Avance de Efectivo (${avanceForm.customerName || 'Cliente'})`,
+                      recipient: avanceForm.customerName || 'Cliente',
+                      requestedAmount: reqAmt,
+                      amountUsd: totUsd,
+                      amountBs: parseFloat((totUsd * exchangeRate).toFixed(2))
+                    });
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>Concretar Venta</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
       {/* 3. VISTA B: ALMACÉN E INVENTARIO                            */}
       {/* ============================================================ */}
       {activeTab === 'inventory' && (
@@ -1725,6 +2266,14 @@ export default function App() {
                 </button>
 
                 <button
+                  onClick={() => setShowBatchModal(true)}
+                  className="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all active:scale-95"
+                >
+                  <Truck className="w-4 h-4" />
+                  <span>Entrada Mercancía</span>
+                </button>
+
+                <button
                   onClick={handleOpenAddProduct}
                   className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-emerald-500/20 transition-all active:scale-95"
                 >
@@ -1741,6 +2290,45 @@ export default function App() {
                   <span>Bloquear</span>
                 </button>
               </div>
+            </div>
+
+                        {/* Subpestañas de Almacén: Catálogo vs Entradas / Proveedores */}
+            <div className="flex bg-slate-100 p-1 rounded-2xl border border-slate-200 mt-4 gap-1">
+              <button
+                type="button"
+                onClick={() => setInventorySubTab('catalog')}
+                className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                  inventorySubTab === 'catalog'
+                    ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Package className="w-4 h-4" />
+                <span>Catálogo de Productos</span>
+                <span className="bg-slate-200 text-slate-700 text-[10px] px-1.5 rounded-full font-bold">
+                  {warehouseStats.totalCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInventorySubTab('batches');
+                  loadInventoryBatches();
+                }}
+                className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                  inventorySubTab === 'batches'
+                    ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Truck className="w-4 h-4 text-indigo-600" />
+                <span>Entradas de Mercancía / Proveedores</span>
+                {batches.length > 0 && (
+                  <span className="bg-indigo-100 text-indigo-700 text-[10px] px-1.5 rounded-full font-bold">
+                    {batches.length}
+                  </span>
+                )}
+              </button>
             </div>
 
             {/* Métrica Rápida */}
@@ -1767,7 +2355,8 @@ export default function App() {
           </div>
 
           {/* Lista de Productos en Almacén */}
-          {loading ? (
+          {inventorySubTab === 'catalog' && (
+            loading ? (
             <div className="py-16 text-center text-slate-400">
               <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-500" />
               <p className="text-xs">Cargando inventario...</p>
@@ -1876,6 +2465,132 @@ export default function App() {
                   </div>
                 );
               })}
+            </div>
+          ))}
+
+          {/* Vista B2: Entradas de Mercancía / Proveedores */}
+          {inventorySubTab === 'batches' && (
+            <div className="space-y-4">
+              {/* Métricas de Entradas */}
+              {batchesSummary && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Lotes Recibidos</span>
+                    <span className="text-xl font-black text-slate-800 font-mono">{batchesSummary.total_batches}</span>
+                  </div>
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Unidades Ingresadas</span>
+                    <span className="text-xl font-black text-indigo-600 font-mono">{batchesSummary.total_units_received} u.</span>
+                  </div>
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Costo Total Compra</span>
+                    <span className="text-xl font-black text-rose-600 font-mono">${parseFloat(batchesSummary.total_purchase_cost_usd || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200 shadow-sm">
+                    <span className="text-[10px] text-emerald-700 font-bold uppercase block">Ganancia Proyectada</span>
+                    <span className="text-xl font-black text-emerald-700 font-mono">${parseFloat(batchesSummary.total_projected_profit_usd || 0).toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Botón de acción rápido */}
+              <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">Historial de Despachos de Proveedores</h3>
+                  <p className="text-xs text-slate-500">Aumenta stock en lote y calcula margen de ganancia automáticamente</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBatchModal(true)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition-all active:scale-95"
+                >
+                  <PackagePlus className="w-4 h-4" />
+                  <span>Registrar Entrada</span>
+                </button>
+              </div>
+
+              {/* Lista de Lotes */}
+              {loadingBatches ? (
+                <div className="py-12 text-center text-slate-400">
+                  <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-indigo-600" />
+                  <p className="text-xs">Cargando historial de entradas...</p>
+                </div>
+              ) : batches.length === 0 ? (
+                <div className="bg-white rounded-3xl p-8 text-center border border-slate-200">
+                  <Truck className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-700">Aún no se han registrado entradas de mercancía</p>
+                  <p className="text-xs text-slate-400 mt-1">Usa el botón "Registrar Entrada" para añadir despachos por lote.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {batches.map(batch => (
+                    <div key={batch.id} className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 bg-indigo-50 text-indigo-700 rounded-xl">
+                            <Truck className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <span className="text-sm font-black text-slate-800 block leading-tight">{batch.provider_name}</span>
+                            <span className="text-xs text-slate-500">
+                              {batch.invoice_number ? `Factura / Nota: ${batch.invoice_number} • ` : ''}
+                              {new Date(batch.created_at).toLocaleString('es-VE')}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 text-right">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Costo Invertido</span>
+                            <span className="text-sm font-mono font-black text-slate-800">${parseFloat(batch.total_cost_usd || 0).toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-emerald-600 block font-bold uppercase">Margen Promedio</span>
+                            <span className="text-sm font-mono font-black text-emerald-700">
+                              {parseFloat(batch.avg_margin_pct || 0).toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Items del lote */}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-100 text-[10px] uppercase font-bold text-left">
+                              <th className="pb-1.5 font-bold">Producto</th>
+                              <th className="pb-1.5 font-bold text-center">Cant. Ingresada</th>
+                              <th className="pb-1.5 font-bold text-right">Costo Compra</th>
+                              <th className="pb-1.5 font-bold text-right">Precio Venta</th>
+                              <th className="pb-1.5 font-bold text-right">Ganancia Unitaria</th>
+                              <th className="pb-1.5 font-bold text-right">Margen (%)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-50 font-medium">
+                            {batch.items?.map((item, idx) => (
+                              <tr key={idx} className="hover:bg-slate-50/50">
+                                <td className="py-2 text-slate-800 font-bold">{item.product_name}</td>
+                                <td className="py-2 text-center font-mono font-bold text-indigo-700">+{item.quantity} u.</td>
+                                <td className="py-2 text-right font-mono text-slate-600">${parseFloat(item.cost_usd || 0).toFixed(2)}</td>
+                                <td className="py-2 text-right font-mono font-bold text-slate-900">${parseFloat(item.sale_price_usd || 0).toFixed(2)}</td>
+                                <td className="py-2 text-right font-mono font-bold text-emerald-700">+${parseFloat(item.unit_profit_usd || 0).toFixed(2)}</td>
+                                <td className="py-2 text-right font-mono font-black text-emerald-800">
+                                  {parseFloat(item.margin_pct || 0).toFixed(1)}%
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {batch.notes && (
+                        <p className="text-[11px] text-slate-500 italic bg-slate-50 p-2 rounded-xl">
+                          Nota: {batch.notes}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </main>
@@ -2459,6 +3174,248 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
+      {/* MODAL: ENTRADA DE MERCANCÍA / PROVEEDOR (AUMENTO EN LOTE)   */}
+      {/* ============================================================ */}
+      {showBatchModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 bg-indigo-100 text-indigo-700 rounded-2xl">
+                  <Truck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-800">Registrar Entrada de Mercancía</h3>
+                  <p className="text-xs text-slate-500">Aumenta stock y actualiza costos y precios de venta</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBatchModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBatch} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Proveedor / Distribuidor</label>
+                  <input
+                    type="text"
+                    required
+                    value={batchForm.provider_name}
+                    onChange={e => setBatchForm(prev => ({ ...prev, provider_name: e.target.value }))}
+                    placeholder="Ej: Empresas Polar, Distribuidora Central..."
+                    className="w-full bg-slate-50 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">N° de Factura / Nota (Opcional)</label>
+                  <input
+                    type="text"
+                    value={batchForm.invoice_number}
+                    onChange={e => setBatchForm(prev => ({ ...prev, invoice_number: e.target.value }))}
+                    placeholder="Ej: FAC-9842 o NE-102"
+                    className="w-full bg-slate-50 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Notas del despacho (Opcional)</label>
+                <input
+                  type="text"
+                  value={batchForm.notes}
+                  onChange={e => setBatchForm(prev => ({ ...prev, notes: e.target.value }))}
+                  placeholder="Ej: Despacho semanal de bebidas y snacks"
+                  className="w-full bg-slate-50 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Lista de Productos del Lote */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-black text-slate-800 uppercase block">
+                    Productos que llegaron en este pedido ({batchForm.items.length})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setBatchForm(prev => ({
+                      ...prev,
+                      items: [...prev.items, { product_id: '', product_name: '', quantity: '12', cost_usd: '', sale_price_usd: '' }]
+                    }))}
+                    className="text-xs text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Agregar otro producto
+                  </button>
+                </div>
+
+                <div className="space-y-3 max-h-[42vh] overflow-y-auto pr-1">
+                  {batchForm.items.map((item, idx) => {
+                    const cost = parseFloat(item.cost_usd) || 0;
+                    const price = parseFloat(item.sale_price_usd) || 0;
+                    const profit = price - cost;
+                    const margin = price > 0 ? ((profit / price) * 100).toFixed(1) : '0';
+
+                    return (
+                      <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 relative">
+                        {batchForm.items.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setBatchForm(prev => ({
+                              ...prev,
+                              items: prev.items.filter((_, i) => i !== idx)
+                            }))}
+                            className="absolute top-2 right-2 text-rose-500 hover:text-rose-700 p-1"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Seleccionar Producto Existente</span>
+                            <select
+                              value={item.product_id}
+                              onChange={e => {
+                                const pid = e.target.value;
+                                const prod = products.find(p => p.id === parseInt(pid, 10));
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  nItems[idx] = {
+                                    ...nItems[idx],
+                                    product_id: pid,
+                                    product_name: prod ? prod.name : nItems[idx].product_name,
+                                    cost_usd: prod?.cost_usd ? prod.cost_usd.toString() : nItems[idx].cost_usd,
+                                    sale_price_usd: prod ? prod.price_usd.toString() : nItems[idx].sale_price_usd
+                                  };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none"
+                            >
+                              <option value="">-- O escribir producto nuevo --</option>
+                              {products.map(p => (
+                                <option key={p.id} value={p.id}>{p.name} (Stock actual: {p.stock})</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Nombre del Producto</span>
+                            <input
+                              type="text"
+                              required
+                              value={item.product_name}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  nItems[idx] = { ...nItems[idx], product_name: val };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="Ej: Doritos Mega Queso"
+                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Cantidad Recibida</span>
+                            <input
+                              type="number"
+                              required
+                              min="1"
+                              value={item.quantity}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  nItems[idx] = { ...nItems[idx], quantity: val };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="12"
+                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Costo Compra ($ c/u)</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={item.cost_usd}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  nItems[idx] = { ...nItems[idx], cost_usd: val };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="0.00"
+                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-600 block mb-0.5">Precio Venta ($ c/u)</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={item.sale_price_usd}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setBatchForm(prev => {
+                                  const nItems = [...prev.items];
+                                  nItems[idx] = { ...nItems[idx], sale_price_usd: val };
+                                  return { ...prev, items: nItems };
+                                });
+                              }}
+                              placeholder="0.00"
+                              className="w-full bg-white px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Cálculo de Margen de Ganancia en Vivo */}
+                        {price > 0 && (
+                          <div className="flex items-center justify-between text-[11px] pt-1 px-1 text-slate-600 border-t border-slate-200/60">
+                            <span>Ganancia Unitaria: <strong className="text-emerald-700 font-mono">+${profit.toFixed(2)}</strong></span>
+                            <span>Margen Real: <strong className="text-emerald-800 font-mono font-black">{margin}%</strong></span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowBatchModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingBatch}
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-black flex items-center gap-2 shadow-md transition-all active:scale-95"
+                >
+                  {savingBatch ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  <span>{savingBatch ? 'Guardando Entrada...' : 'Registrar e Incrementar Stock'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
       {/* 5. MODAL AGREGAR / EDITAR PRODUCTO (ALMACÉN)                 */}
       {/* ============================================================ */}
       {showProductModal && (
@@ -2770,16 +3727,26 @@ export default function App() {
               </button>
             </div>
 
-            {/* Resumen Total */}
+            {/* Resumen Total de la Venta o Servicio */}
+            {serviceSale && (
+              <div className="my-2 p-2.5 bg-sky-50 border border-sky-200 rounded-xl flex items-center justify-between text-xs">
+                <span className="font-bold text-sky-900 flex items-center gap-1">
+                  <Zap className="w-4 h-4 text-sky-600" /> {serviceSale.title}
+                </span>
+                <span className="bg-sky-200/60 text-sky-800 font-bold px-2 py-0.5 rounded-lg text-[10px]">
+                  Servicio +20%
+                </span>
+              </div>
+            )}
             <div className="my-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-emerald-800 uppercase block">Total a Cobrar</span>
-                <span className="text-3xl font-black text-emerald-700 font-mono">${totalUsd.toFixed(2)}</span>
+                <span className="text-3xl font-black text-emerald-700 font-mono">${currentSaleUsd.toFixed(2)}</span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-emerald-600 font-bold block">En Bolívares</span>
                 <span className="text-lg font-black text-emerald-800 font-mono">
-                  {totalBs.toLocaleString('es-VE')} Bs
+                  {currentSaleBs.toLocaleString('es-VE')} Bs
                 </span>
               </div>
             </div>
@@ -2913,12 +3880,76 @@ export default function App() {
                     />
                   </div>
 
+                  {/* Vuelto Calculado Automático */}
                   {vueltoCalculado.usd > 0 && (
                     <div className="mt-2.5 p-2 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
-                      <span className="font-bold text-amber-900">Vuelto a entregar:</span>
+                      <span className="font-bold text-amber-900">Vuelto calculado:</span>
                       <span className="font-black text-amber-700 font-mono text-sm">
                         ${vueltoCalculado.usd.toFixed(2)} ({vueltoCalculado.bs.toLocaleString('es-VE')} Bs)
                       </span>
+                    </div>
+                  )}
+
+                  {/* Campos para registrar exactamente el monto de vuelto entregado en $ y en Bs */}
+                  {(vueltoCalculado.usd > 0 || parseFloat(cashReceivedUsd) > 0) && (
+                    <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-slate-700 block">
+                          Registrar Vuelto Entregado:
+                        </label>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVueltoEntregadoUsd(vueltoCalculado.usd.toFixed(2));
+                              setVueltoEntregadoBs('0');
+                            }}
+                            className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-md text-[10px] font-bold"
+                          >
+                            Todo en $
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVueltoEntregadoBs(vueltoCalculado.bs.toFixed(0));
+                              setVueltoEntregadoUsd('0');
+                            }}
+                            className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-md text-[10px] font-bold"
+                          >
+                            Todo en Bs
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-500 block mb-0.5">Vuelto en $</span>
+                          <div className="relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">$</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={vueltoEntregadoUsd}
+                              onChange={e => setVueltoEntregadoUsd(e.target.value)}
+                              placeholder={vueltoCalculado.usd > 0 ? vueltoCalculado.usd.toFixed(2) : '0.00'}
+                              className="w-full bg-white pl-6 pr-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-500 block mb-0.5">Vuelto en Bs</span>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-[10px]">Bs</span>
+                            <input
+                              type="number"
+                              step="10"
+                              value={vueltoEntregadoBs}
+                              onChange={e => setVueltoEntregadoBs(e.target.value)}
+                              placeholder={vueltoCalculado.bs > 0 ? vueltoCalculado.bs.toFixed(0) : '0'}
+                              className="w-full bg-white pl-7 pr-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -3273,11 +4304,17 @@ export default function App() {
                   </div>
                 </div>
               )}
-              {lastSaleData.vuelto?.usd > 0 && (
-                <div className="pt-2 border-t flex justify-between text-amber-700 font-bold">
-                  <span>Vuelto:</span>
+              {lastSaleData.serviceTitle && (
+                <div className="p-2 bg-sky-50 text-sky-800 rounded-xl text-xs font-bold text-center">
+                  ⚡ {lastSaleData.serviceTitle}
+                </div>
+              )}
+              {(lastSaleData.vuelto_usd > 0 || lastSaleData.vuelto_bs > 0 || lastSaleData.vuelto?.usd > 0 || lastSaleData.vuelto?.bs > 0) && (
+                <div className="pt-2 border-t flex justify-between text-amber-700 font-bold text-xs sm:text-sm">
+                  <span>Vuelto Entregado:</span>
                   <span className="font-mono">
-                    ${lastSaleData.vuelto.usd.toFixed(2)} ({lastSaleData.vuelto.bs.toLocaleString('es-VE')} Bs)
+                    {lastSaleData.vuelto_usd > 0 || lastSaleData.vuelto?.usd > 0 ? `$${(lastSaleData.vuelto_usd || lastSaleData.vuelto?.usd).toFixed(2)} ` : ''}
+                    {lastSaleData.vuelto_bs > 0 || lastSaleData.vuelto?.bs > 0 ? `(${(lastSaleData.vuelto_bs || lastSaleData.vuelto?.bs).toLocaleString('es-VE')} Bs)` : ''}
                   </span>
                 </div>
               )}
