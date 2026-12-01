@@ -67,6 +67,527 @@ const PRESET_IMAGES = [
 
 const COMMON_CATEGORIES = ['Bebidas', 'Snacks', 'Golosinas', 'Víveres', 'Cigarros', 'Varios'];
 
+// ============================================================
+// COMPONENTE: MODAL CALCULADORA BCV (DÓLAR, EURO Y BOLÍVARES)
+// ============================================================
+function QuickCalculatorModal({
+  isOpen,
+  onClose,
+  bcvDolar,
+  bcvEuro,
+  setBcvDolar,
+  setBcvEuro,
+  bcvSource,
+  bcvLastUpdated,
+  bcvLoading,
+  onRefreshRates
+}) {
+  if (!isOpen) return null;
+
+  const [activeTab, setActiveTab] = useState('lote'); // 'lote' | 'conversor'
+
+  // Estados de cálculo de lote/caja
+  const [packCost, setPackCost] = useState('10');
+  const [packCurrency, setPackCurrency] = useState('usd'); // 'usd' | 'eur' | 'bs'
+  const [unitsPerPack, setUnitsPerPack] = useState('10');
+  const [salePriceUnit, setSalePriceUnit] = useState('2.20');
+  const [saleCurrency, setSaleCurrency] = useState('usd'); // 'usd' | 'eur' | 'bs'
+
+  // Estados de conversor universal
+  const [convAmount, setConvAmount] = useState('10');
+  const [convCurrency, setConvCurrency] = useState('usd'); // 'usd' | 'eur' | 'bs'
+
+  const dolarRate = parseFloat(bcvDolar) > 0 ? parseFloat(bcvDolar) : 930.00;
+  const euroRate = parseFloat(bcvEuro) > 0 ? parseFloat(bcvEuro) : 1012.51;
+
+  // Conversiones universales usando tasas oficiales BCV
+  const toUsd = (amt, curr) => {
+    const val = parseFloat(amt) || 0;
+    if (curr === 'usd') return val;
+    if (curr === 'eur') return euroRate > 0 && dolarRate > 0 ? (val * euroRate) / dolarRate : 0;
+    if (curr === 'bs') return dolarRate > 0 ? val / dolarRate : 0;
+    return 0;
+  };
+
+  const fromUsd = (usdVal, targetCurr) => {
+    if (targetCurr === 'usd') return usdVal;
+    if (targetCurr === 'eur') return euroRate > 0 ? (usdVal * dolarRate) / euroRate : 0;
+    if (targetCurr === 'bs') return usdVal * dolarRate;
+    return 0;
+  };
+
+  // Cálculos de Lote
+  const rawPackCost = parseFloat(packCost) || 0;
+  const packCostUsd = toUsd(rawPackCost, packCurrency);
+  const packCostEur = fromUsd(packCostUsd, 'eur');
+  const packCostBs = fromUsd(packCostUsd, 'bs');
+
+  const units = Math.max(1, parseInt(unitsPerPack, 10) || 1);
+  const unitCostUsd = units > 0 ? packCostUsd / units : 0;
+  const unitCostEur = units > 0 ? packCostEur / units : 0;
+  const unitCostBs = units > 0 ? packCostBs / units : 0;
+
+  const rawSalePrice = parseFloat(salePriceUnit) || 0;
+  const salePriceUsd = toUsd(rawSalePrice, saleCurrency);
+  const salePriceEur = fromUsd(salePriceUsd, 'eur');
+  const salePriceBs = fromUsd(salePriceUsd, 'bs');
+
+  const unitProfitUsd = salePriceUsd - unitCostUsd;
+  const unitProfitEur = salePriceEur - unitCostEur;
+  const unitProfitBs = salePriceBs - unitCostBs;
+
+  const marginGrossPct = salePriceUsd > 0 ? ((unitProfitUsd / salePriceUsd) * 100) : 0;
+  const markupPct = unitCostUsd > 0 ? ((unitProfitUsd / unitCostUsd) * 100) : 0;
+
+  const totalLotCostUsd = packCostUsd;
+  const totalLotCostEur = packCostEur;
+  const totalLotCostBs = packCostBs;
+
+  const totalLotRevenueUsd = salePriceUsd * units;
+  const totalLotRevenueEur = salePriceEur * units;
+  const totalLotRevenueBs = salePriceBs * units;
+
+  const totalLotProfitUsd = unitProfitUsd * units;
+  const totalLotProfitEur = unitProfitEur * units;
+  const totalLotProfitBs = unitProfitBs * units;
+
+  // Cálculos Conversor
+  const rawConv = parseFloat(convAmount) || 0;
+  const convUsd = toUsd(rawConv, convCurrency);
+  const convEur = fromUsd(convUsd, 'eur');
+  const convBs = fromUsd(convUsd, 'bs');
+
+  const formatNum = (val) => val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
+        {/* Encabezado Principal */}
+        <div className="flex items-center justify-between border-b pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2.5 bg-amber-100 text-amber-800 rounded-2xl">
+              <Calculator className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-black text-slate-800">
+                Calculadora BCV: Dólar, Euro y Bolívares
+              </h3>
+              <p className="text-xs text-slate-500">
+                Calcula costos de lote, margen de venta y conversiones a Tasa Oficial BCV
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Panel de Tasas Oficiales BCV en Vivo */}
+        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-slate-100 border border-amber-300/80 rounded-2xl p-3 sm:p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Coins className="w-5 h-5 text-amber-600 shrink-0" />
+              <div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-black text-slate-800">Tasas Oficiales Banco Central de Venezuela:</span>
+                  <span className="bg-amber-100 text-amber-800 font-black text-[10px] px-1.5 py-0.5 rounded-md uppercase">
+                    {bcvSource || 'Web Oficial BCV'}
+                  </span>
+                </div>
+                <span className="text-[10px] text-slate-500 block">
+                  {bcvLastUpdated ? `Actualizada: ${new Date(bcvLastUpdated).toLocaleTimeString('es-VE')}` : 'Actualización en línea'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onRefreshRates}
+              disabled={bcvLoading}
+              className="p-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
+              title="Consultar scraping BCV oficial y respaldos en línea"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${bcvLoading ? 'animate-spin' : ''}`} />
+              <span className="text-xs font-black">{bcvLoading ? 'Actualizando...' : 'Refrescar Tasas'}</span>
+            </button>
+          </div>
+
+          {/* Tarjetas de Dólar y Euro BCV Editables */}
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="bg-white p-2.5 rounded-xl border border-amber-200/80 shadow-xs">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-black text-slate-600 uppercase flex items-center gap-1">
+                  💵 Dólar Oficial ($ USD)
+                </span>
+                <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1 rounded">BCV</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-xs font-black text-slate-400">Bs.</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={bcvDolar}
+                  onChange={e => setBcvDolar(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-slate-50 font-mono text-sm font-black text-slate-800 px-2 py-1 rounded-lg border border-slate-200 focus:bg-white focus:outline-none text-right"
+                />
+              </div>
+            </div>
+
+            <div className="bg-white p-2.5 rounded-xl border border-blue-200/80 shadow-xs">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-black text-slate-600 uppercase flex items-center gap-1">
+                  💶 Euro Oficial (€ EUR)
+                </span>
+                <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1 rounded">BCV</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-xs font-black text-slate-400">Bs.</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={bcvEuro}
+                  onChange={e => setBcvEuro(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-slate-50 font-mono text-sm font-black text-slate-800 px-2 py-1 rounded-lg border border-slate-200 focus:bg-white focus:outline-none text-right"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Pestañas de Navegación de la Calculadora */}
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('lote')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
+              activeTab === 'lote'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            📦 Calculadora de Lotes / Empaques
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('conversor')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
+              activeTab === 'conversor'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            🔄 Conversor Rápido de Monedas
+          </button>
+        </div>
+
+        {/* TAB 1: CALCULADORA DE LOTES Y MÁRGENES */}
+        {activeTab === 'lote' && (
+          <div className="space-y-3.5">
+            {/* Formulario de Entrada Rápida */}
+            <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {/* Costo del Lote / Bulto / Caja */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    Costo Bulto / Caja / Brazo
+                  </label>
+                  <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
+                    <select
+                      value={packCurrency}
+                      onChange={e => setPackCurrency(e.target.value)}
+                      className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
+                    >
+                      <option value="usd">$ USD</option>
+                      <option value="eur">€ EUR</option>
+                      <option value="bs">Bs.</option>
+                    </select>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={packCost}
+                      onChange={e => setPackCost(e.target.value)}
+                      placeholder="10.00"
+                      className="w-full px-2.5 py-2 text-sm font-bold font-mono focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Unidades que contiene */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    Unidades en la Caja / Bulto
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={unitsPerPack}
+                    onChange={e => setUnitsPerPack(e.target.value)}
+                    placeholder="10"
+                    className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:outline-none"
+                  />
+                </div>
+
+                {/* Precio de Venta al Público por Unidad */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    PVP Venta (por unidad)
+                  </label>
+                  <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
+                    <select
+                      value={saleCurrency}
+                      onChange={e => setSaleCurrency(e.target.value)}
+                      className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
+                    >
+                      <option value="usd">$ USD</option>
+                      <option value="eur">€ EUR</option>
+                      <option value="bs">Bs.</option>
+                    </select>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={salePriceUnit}
+                      onChange={e => setSalePriceUnit(e.target.value)}
+                      placeholder="2.20"
+                      className="w-full px-2.5 py-2 text-sm font-bold font-mono text-emerald-700 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Botones de Margen Sugerido Rápido */}
+              <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                <span className="text-[10px] font-black text-slate-500 uppercase">Margen sugerido:</span>
+                {[30, 40, 50, 70, 100].map(pct => {
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => {
+                        const targetUsd = unitCostUsd * (1 + pct / 100);
+                        const targetInSaleCurr = fromUsd(targetUsd, saleCurrency);
+                        setSalePriceUnit(targetInSaleCurr > 0 ? targetInSaleCurr.toFixed(2) : '0');
+                      }}
+                      className="px-2 py-1 bg-white hover:bg-emerald-100 hover:text-emerald-900 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold font-mono transition-colors shadow-2xs"
+                    >
+                      +{pct}% ({saleCurrency === 'usd' ? '$' : saleCurrency === 'eur' ? '€' : 'Bs.'} {fromUsd(unitCostUsd * (1 + pct / 100), saleCurrency).toFixed(2)})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Panel de Resultados Detallados ($ USD, € EUR y Bs) */}
+            <div className="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-800 text-white p-4 sm:p-5 rounded-2xl space-y-3.5 shadow-lg">
+              <div className="flex items-center justify-between border-b border-slate-700/80 pb-2 flex-wrap gap-2">
+                <span className="text-xs font-black uppercase text-amber-400">
+                  Desglose Financiero Multi-Moneda (BCV)
+                </span>
+                <span className="text-[10px] text-slate-300 font-mono">
+                  $1 = {formatNum(dolarRate)} Bs | €1 = {formatNum(euroRate)} Bs
+                </span>
+              </div>
+
+              {/* Grid 4 Columnas de Métricas Unitarias */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Costo Unitario</span>
+                  <span className="text-sm sm:text-base font-black font-mono text-white block mt-0.5">
+                    ${unitCostUsd.toFixed(2)} USD
+                  </span>
+                  <span className="text-[10px] text-blue-300 font-mono block">
+                    €{unitCostEur.toFixed(2)} EUR
+                  </span>
+                  <span className="text-[10px] text-amber-300 font-mono block">
+                    Bs. {formatNum(unitCostBs)}
+                  </span>
+                </div>
+
+                <div className="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">PVP Venta (c/u)</span>
+                  <span className="text-sm sm:text-base font-black font-mono text-emerald-400 block mt-0.5">
+                    ${salePriceUsd.toFixed(2)} USD
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-mono block">
+                    €{salePriceEur.toFixed(2)} EUR
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-mono block">
+                    Bs. {formatNum(salePriceBs)}
+                  </span>
+                </div>
+
+                <div className="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Ganancia (c/u)</span>
+                  <span className="text-sm sm:text-base font-black font-mono text-emerald-400 block mt-0.5">
+                    +${unitProfitUsd.toFixed(2)} USD
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-mono block">
+                    +€{unitProfitEur.toFixed(2)} EUR
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-mono block">
+                    +Bs. {formatNum(unitProfitBs)}
+                  </span>
+                </div>
+
+                <div className="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Rentabilidad</span>
+                  <span className="text-sm sm:text-base font-black font-mono text-amber-400 block mt-0.5">
+                    {marginGrossPct.toFixed(1)}%
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono block">
+                    s/venta (bruto)
+                  </span>
+                  <span className="text-[10px] text-sky-400 font-mono block">
+                    +{markupPct.toFixed(1)}% s/costo
+                  </span>
+                </div>
+              </div>
+
+              {/* Resumen del Lote Completo */}
+              <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <span className="text-[10px] text-slate-400 block uppercase font-bold">Inversión Total del Lote:</span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-rose-300 block">
+                    ${totalLotCostUsd.toFixed(2)} USD | €{totalLotCostEur.toFixed(2)}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    Bs. {formatNum(totalLotCostBs)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 block uppercase font-bold">Venta Total Esperada:</span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-sky-300 block">
+                    ${totalLotRevenueUsd.toFixed(2)} USD | €{totalLotRevenueEur.toFixed(2)}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    Bs. {formatNum(totalLotRevenueBs)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-emerald-400 block uppercase font-bold">Ganancia Neta Proyectada:</span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-emerald-400 block">
+                    +${totalLotProfitUsd.toFixed(2)} USD | +€{totalLotProfitEur.toFixed(2)}
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-mono block">
+                    +Bs. {formatNum(totalLotProfitBs)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: CONVERSOR RÁPIDO DE MONEDAS (DÓLAR, EURO Y BOLÍVARES) */}
+        {activeTab === 'conversor' && (
+          <div className="space-y-3.5">
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+              <label className="text-xs font-bold text-slate-700 uppercase tracking-wide block">
+                Monto a Convertir
+              </label>
+              <div className="flex rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-2xs">
+                <select
+                  value={convCurrency}
+                  onChange={e => setConvCurrency(e.target.value)}
+                  className="bg-slate-100 text-xs sm:text-sm font-black px-3 py-3 border-r border-slate-200 text-slate-800 focus:outline-none"
+                >
+                  <option value="usd">💵 Dólar ($ USD)</option>
+                  <option value="eur">💶 Euro (€ EUR)</option>
+                  <option value="bs">🇻🇪 Bolívares (Bs.)</option>
+                </select>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={convAmount}
+                  onChange={e => setConvAmount(e.target.value)}
+                  placeholder="10.00"
+                  className="w-full px-3 py-3 text-lg font-black font-mono text-slate-900 focus:outline-none"
+                />
+              </div>
+
+              {/* Botones de Montos Rápidos */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold text-slate-500 uppercase">Montos:</span>
+                {['1', '5', '10', '20', '50', '100', '500'].map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setConvAmount(val)}
+                    className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold font-mono border border-slate-200 transition-colors shadow-2xs"
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tarjetas de Equivalencia Inmediata en las 3 Monedas */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-slate-900 text-white p-3.5 rounded-2xl border border-slate-800 shadow-md">
+                <span className="text-[10px] font-bold text-slate-400 block uppercase">💵 Dólar Oficial BCV</span>
+                <span className="text-xl font-black font-mono text-emerald-400 block mt-1">
+                  ${convUsd.toFixed(2)} USD
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono mt-1 block">
+                  Tasa: 1 USD = {formatNum(dolarRate)} Bs
+                </span>
+              </div>
+
+              <div className="bg-slate-900 text-white p-3.5 rounded-2xl border border-slate-800 shadow-md">
+                <span className="text-[10px] font-bold text-slate-400 block uppercase">💶 Euro Oficial BCV</span>
+                <span className="text-xl font-black font-mono text-blue-400 block mt-1">
+                  €{convEur.toFixed(2)} EUR
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono mt-1 block">
+                  Tasa: 1 EUR = {formatNum(euroRate)} Bs
+                </span>
+              </div>
+
+              <div className="bg-slate-900 text-white p-3.5 rounded-2xl border border-slate-800 shadow-md">
+                <span className="text-[10px] font-bold text-slate-400 block uppercase">🇻🇪 Bolívares (VES)</span>
+                <span className="text-xl font-black font-mono text-amber-400 block mt-1">
+                  Bs. {formatNum(convBs)}
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono mt-1 block">
+                  Paridad: €1 = ${(euroRate / dolarRate).toFixed(4)} $
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Botones del Pie */}
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => {
+              setPackCost('10');
+              setPackCurrency('usd');
+              setUnitsPerPack('10');
+              setSalePriceUnit('2.20');
+              setSaleCurrency('usd');
+              setConvAmount('10');
+              setConvCurrency('usd');
+            }}
+            className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 font-bold"
+          >
+            Reiniciar Valores Ejemplo
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-all shadow-sm active:scale-95"
+          >
+            Cerrar Calculadora
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   // Pestaña activa: 'pos' (Venta) o 'inventory' (Almacén)
   const [activeTab, setActiveTab] = useState('pos');
@@ -209,17 +730,22 @@ export default function App() {
   });
 
   // Estados para Tasa Oficial BCV en vivo y Calculadora Rápida en Almacén
-  const [bcvRate, setBcvRate] = useState(930.00);
-  const [bcvSource, setBcvSource] = useState('BCV Oficial');
+  const [bcvRate, setBcvRate] = useState(930.00); // Tasa Dólar BCV
+  const [bcvDolar, setBcvDolar] = useState(930.00);
+  const [bcvEuro, setBcvEuro] = useState(1012.51);
+  const [bcvSource, setBcvSource] = useState('Web Oficial BCV');
   const [bcvLoading, setBcvLoading] = useState(false);
   const [bcvLastUpdated, setBcvLastUpdated] = useState(null);
   const [showQuickCalculator, setShowQuickCalculator] = useState(false);
   const [quickCalc, setQuickCalc] = useState({
+    baseCurrency: 'usd', // 'usd' | 'eur' | 'bs'
     packCost: '10',
-    currency: 'usd', // 'usd' | 'bs'
+    currency: 'usd', // 'usd' | 'eur' | 'bs'
     unitsPerPack: '10',
     salePriceUnit: '2.20',
-    saleCurrency: 'usd' // 'usd' | 'bs'
+    saleCurrency: 'usd', // 'usd' | 'eur' | 'bs'
+    converterAmount: '10',
+    converterCurrency: 'usd' // 'usd' | 'eur' | 'bs'
   });
 
   // Estados para Registro de Vuelto Entregado
@@ -250,35 +776,49 @@ export default function App() {
     }, 4500);
   };
 
-  // Consultar Tasa Oficial BCV con múltiples respaldos y fallback en línea
-  const fetchBcvRate = async () => {
+  // Consultar Tasa Oficial BCV con múltiples respaldos y fallback en línea (Dólar y Euro simultáneos)
+  const fetchBcvRate = async (force = false) => {
     setBcvLoading(true);
     try {
-      // 1. Intento por backend propio (con caché y multi-fallback)
-      const res = await fetch('/api/bcv-rate');
+      // 1. Intento por backend propio (con scraping directo a bcv.org.ve y multi-fallback)
+      const url = force ? '/api/bcv-rate?force=true' : '/api/bcv-rate';
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        if (data.success && data.rate > 0) {
-          setBcvRate(parseFloat(data.rate));
-          setBcvSource(data.source || 'BCV Oficial');
-          setBcvLastUpdated(data.timestamp || new Date().toISOString());
+        if (data.success) {
+          const d = parseFloat(data.dolar || data.rate) || 930.00;
+          const e = parseFloat(data.euro) || 1012.51;
+          setBcvDolar(d);
+          setBcvRate(d);
+          setBcvEuro(e);
+          setBcvSource(data.source || 'Web Oficial BCV');
+          setBcvLastUpdated(data.last_updated || new Date().toISOString());
           return;
         }
       }
       throw new Error('Fallback a APIs directas');
     } catch (err) {
-      // 2. Fallback cliente 1: DolarApi Oficial
+      // 2. Fallbacks cliente directos
+      let gotDolar = 0;
+      let gotEuro = 0;
       try {
         const directRes1 = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { cache: 'no-store' });
         if (directRes1.ok) {
           const directData1 = await directRes1.json();
-          const rateVal = parseFloat(directData1.promedio);
-          if (rateVal > 0) {
-            setBcvRate(rateVal);
-            setBcvSource('DolarApi (BCV)');
-            setBcvLastUpdated(directData1.fechaActualizacion || new Date().toISOString());
-            return;
-          }
+          gotDolar = parseFloat(directData1.promedio) || 0;
+        }
+        const directResEur = await fetch('https://ve.dolarapi.com/v1/euros/oficial', { cache: 'no-store' });
+        if (directResEur.ok) {
+          const directDataEur = await directResEur.json();
+          gotEuro = parseFloat(directDataEur.promedio) || 0;
+        }
+        if (gotDolar > 0) {
+          setBcvDolar(gotDolar);
+          setBcvRate(gotDolar);
+          if (gotEuro > 0) setBcvEuro(gotEuro);
+          setBcvSource('DolarApi Oficial');
+          setBcvLastUpdated(new Date().toISOString());
+          return;
         }
       } catch (e1) {
         console.warn('Fallback 1 directo falló:', e1.message);
@@ -291,8 +831,9 @@ export default function App() {
           const directData2 = await directRes2.json();
           const rateVal = parseFloat(directData2?.rates?.VES);
           if (rateVal > 0) {
+            setBcvDolar(rateVal);
             setBcvRate(rateVal);
-            setBcvSource('ExchangeRate API (VES)');
+            setBcvSource('ExchangeRate Open API');
             setBcvLastUpdated(directData2.time_last_update_utc || new Date().toISOString());
             return;
           }
@@ -1958,10 +2499,11 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
-      {/* VISTA: RECARGAS (COMISIÓN 20% - MONEDA PRINCIPAL BS)         */}
+      {/* VISTA: RECARGAS (COMISIÓN 20% - A PARTIR DE 500 BS)           */}
       {/* ============================================================ */}
       {activeTab === 'recargas' && (() => {
         const reqBs = parseFloat(recargaForm.amountBs) || 0;
+        const isValidAmount = reqBs >= 500;
         const comisionBs = reqBs * 0.20;
         const totalCobrarBs = reqBs * 1.20;
         const totalCobrarUsd = totalCobrarBs / exchangeRate;
@@ -1989,7 +2531,7 @@ export default function App() {
                   </div>
                   <div>
                     <h2 className="text-lg font-black text-slate-800 leading-tight">Recargas de Saldo</h2>
-                    <p className="text-xs text-slate-500">Comisión automática del 20% calculada en Bolívares</p>
+                    <p className="text-xs text-slate-500">Comisión automática del 20% calculada en Bolívares (mínimo 500 Bs.)</p>
                   </div>
                 </div>
                 <span className="bg-sky-50 text-sky-700 border border-sky-200 text-xs font-black px-2.5 py-1 rounded-xl">
@@ -2018,7 +2560,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Monto que solicita el cliente en Bs */}
+              {/* Monto que solicita el cliente en Bs (mínimo 500 Bs) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
@@ -2034,18 +2576,25 @@ export default function App() {
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-slate-400 text-sm">Bs.</span>
                   <input
                     type="number"
-                    step="10"
-                    min="1"
+                    step="50"
+                    min="500"
                     value={recargaForm.amountBs}
                     onChange={e => setRecargaForm(prev => ({ ...prev, amountBs: e.target.value }))}
-                    placeholder="0"
+                    placeholder="Mínimo 500 Bs"
                     className="w-full bg-slate-50 pl-11 pr-4 py-3 rounded-2xl border border-slate-300 text-xl font-black font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   />
                 </div>
 
-                {/* Botones de montos rápidos en Bs */}
+                {/* Advertencia si es menor a 500 Bs */}
+                {reqBs > 0 && !isValidAmount && (
+                  <p className="text-xs text-rose-600 font-bold mt-1.5 flex items-center gap-1">
+                    ⚠️ El monto mínimo para recargas de saldo es de 500 Bs.
+                  </p>
+                )}
+
+                {/* Botones de montos rápidos en Bs (a partir de 500 Bs) */}
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
-                  {['50', '100', '200', '500', '1000', '2000'].map(amt => (
+                  {['500', '1000', '2000', '3000', '5000', '10000'].map(amt => (
                     <button
                       key={amt}
                       type="button"
@@ -2058,8 +2607,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Resumen de cobro en vivo con el 20% */}
-              {reqBs > 0 && (
+              {/* Resumen de cobro en vivo con el 20% (solo visible si >= 500 Bs) */}
+              {isValidAmount && (
                 <div className="bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 space-y-2.5">
                   <div className="flex justify-between items-center text-xs text-slate-600">
                     <span>Monto Solicitado de Recarga:</span>
@@ -2093,8 +2642,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Barra Fija de Concretar Venta para Recargas */}
-            {reqBs > 0 && (
+            {/* Barra Fija de Concretar Venta para Recargas (solo si monto >= 500 Bs) */}
+            {isValidAmount && (
               <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-xl">
                 <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
                   <div>
@@ -3566,6 +4115,11 @@ export default function App() {
                               placeholder="10.00"
                               className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
                             />
+                            {costPack > 0 && (
+                              <span className="text-[9px] font-mono text-slate-500 font-semibold block mt-0.5 truncate">
+                                ≈ Bs. {(costPack * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </span>
+                            )}
                           </div>
 
                           <div>
@@ -3595,6 +4149,11 @@ export default function App() {
                               placeholder="1.00"
                               className="w-full bg-white px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold font-mono focus:outline-none"
                             />
+                            {costUnit > 0 && (
+                              <span className="text-[9px] font-mono text-slate-500 font-semibold block mt-0.5 truncate">
+                                ≈ Bs. {(costUnit * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </span>
+                            )}
                           </div>
 
                           <div>
@@ -3616,23 +4175,44 @@ export default function App() {
                               placeholder="2.20"
                               className="w-full bg-emerald-50/70 border border-emerald-300 text-emerald-950 px-2 py-1.5 rounded-xl text-xs font-black font-mono focus:outline-none"
                             />
+                            {priceUnit > 0 && (
+                              <span className="text-[9px] font-mono text-emerald-700 font-bold block mt-0.5 truncate">
+                                ≈ Bs. {(priceUnit * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        {/* Barra de Cálculos en Tiempo Real */}
-                        <div className="flex flex-wrap items-center justify-between text-[11px] pt-1.5 px-2 bg-slate-100/70 rounded-xl text-slate-600 gap-2">
-                          <span>
-                            Costo Unitario: <strong className="font-mono text-slate-800">${costUnit.toFixed(2)}</strong>
-                          </span>
-                          <span>
-                            Ganancia c/u: <strong className="font-mono text-emerald-700">+${profitUnit.toFixed(2)}</strong>
-                          </span>
-                          <span>
-                            Margen Real: <strong className="font-mono font-black text-emerald-800">{margin}%</strong>
-                          </span>
-                          <span>
-                            Ganancia Total Lote: <strong className="font-mono font-black text-indigo-700">+${totalProfitBatch.toFixed(2)}</strong>
-                          </span>
+                        {/* Barra de Cálculos en Tiempo Real (Reflejados en $ USD y Bs de forma automática) */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 px-3 py-2 bg-slate-100/90 rounded-xl text-slate-700 text-xs border border-slate-200">
+                          <div>
+                            <span className="text-[10px] text-slate-500 block font-bold uppercase">Costo Unitario:</span>
+                            <span className="font-mono font-black text-slate-900">${costUnit.toFixed(2)} USD</span>
+                            <span className="text-[10px] font-mono text-slate-600 block">
+                              Bs. {(costUnit * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block font-bold uppercase">PVP Venta:</span>
+                            <span className="font-mono font-black text-emerald-700">${priceUnit.toFixed(2)} USD</span>
+                            <span className="text-[10px] font-mono text-emerald-800 block font-bold">
+                              Bs. {(priceUnit * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block font-bold uppercase">Ganancia c/u:</span>
+                            <span className="font-mono font-black text-emerald-700">+${profitUnit.toFixed(2)} USD</span>
+                            <span className="text-[10px] font-mono text-emerald-800 block">
+                              +Bs. {(profitUnit * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({margin}%)
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-indigo-700 block font-bold uppercase">Ganancia Lote:</span>
+                            <span className="font-mono font-black text-indigo-800">+${totalProfitBatch.toFixed(2)} USD</span>
+                            <span className="text-[10px] font-mono text-indigo-900 block font-bold">
+                              +Bs. {(totalProfitBatch * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     );
@@ -3664,294 +4244,18 @@ export default function App() {
       {/* ============================================================ */}
       {/* MODAL: CALCULADORA RÁPIDA DE ALMACÉN (TASA OFICIAL BCV)     */}
       {/* ============================================================ */}
-      {showQuickCalculator && (() => {
-        const isPackCostUsd = quickCalc.currency === 'usd';
-        const rawPackCost = parseFloat(quickCalc.packCost) || 0;
-        const currentRate = bcvRate > 0 ? bcvRate : 930;
-
-        const packCostUsd = isPackCostUsd ? rawPackCost : (currentRate > 0 ? rawPackCost / currentRate : 0);
-        const packCostBs = !isPackCostUsd ? rawPackCost : rawPackCost * currentRate;
-
-        const units = Math.max(1, parseInt(quickCalc.unitsPerPack, 10) || 1);
-        const unitCostUsd = units > 0 ? packCostUsd / units : 0;
-        const unitCostBs = units > 0 ? packCostBs / units : 0;
-
-        const isSaleUsd = quickCalc.saleCurrency === 'usd';
-        const rawSalePrice = parseFloat(quickCalc.salePriceUnit) || 0;
-        const salePriceUsd = isSaleUsd ? rawSalePrice : (currentRate > 0 ? rawSalePrice / currentRate : 0);
-        const salePriceBs = !isSaleUsd ? rawSalePrice : rawSalePrice * currentRate;
-
-        const unitProfitUsd = salePriceUsd - unitCostUsd;
-        const unitProfitBs = salePriceBs - unitCostBs;
-
-        const marginGrossPct = salePriceUsd > 0 ? ((unitProfitUsd / salePriceUsd) * 100) : 0;
-        const markupPct = unitCostUsd > 0 ? ((unitProfitUsd / unitCostUsd) * 100) : 0;
-
-        const totalLotRevenueUsd = salePriceUsd * units;
-        const totalLotRevenueBs = salePriceBs * units;
-        const totalLotProfitUsd = unitProfitUsd * units;
-        const totalLotProfitBs = unitProfitBs * units;
-
-        return (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4">
-              {/* Encabezado */}
-              <div className="flex items-center justify-between border-b pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-amber-100 text-amber-800 rounded-2xl">
-                    <Calculator className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-800">Calculadora Rápida de Mercancía</h3>
-                    <p className="text-xs text-slate-500">
-                      Calcula costos por bulto/caja, costo unitario y margen en $ y Bs a Tasa BCV
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQuickCalculator(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Barra de Tasa Oficial BCV en vivo */}
-              <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-slate-100 border border-amber-300/80 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2">
-                  <Coins className="w-5 h-5 text-amber-600 shrink-0" />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-slate-800">Tasa Oficial BCV en Vivo:</span>
-                      <span className="bg-amber-100 text-amber-800 font-black text-[10px] px-1.5 py-0.2 rounded-md uppercase">
-                        {bcvSource}
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-slate-500 block">
-                      {bcvLastUpdated ? `Actualizada: ${new Date(bcvLastUpdated).toLocaleTimeString('es-VE')}` : 'Actualización en línea'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={bcvRate}
-                      onChange={e => setBcvRate(parseFloat(e.target.value) || 0)}
-                      className="w-32 bg-white px-2.5 py-1 rounded-xl border border-amber-300 text-right text-sm font-black font-mono text-amber-800 focus:outline-none"
-                    />
-                    <span className="text-[10px] font-bold text-slate-400 ml-1">Bs/$</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={fetchBcvRate}
-                    disabled={bcvLoading}
-                    className="p-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1"
-                    title="Actualizar tasa BCV oficial ahora"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${bcvLoading ? 'animate-spin' : ''}`} />
-                    <span className="hidden sm:inline">Refrescar</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Formulario de Entrada Rápida */}
-              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200 space-y-3.5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Costo del Lote / Bulto / Caja */}
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Costo del Bulto / Caja / Brazo
-                    </label>
-                    <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
-                      <select
-                        value={quickCalc.currency}
-                        onChange={e => setQuickCalc(prev => ({ ...prev, currency: e.target.value }))}
-                        className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
-                      >
-                        <option value="usd">$ USD</option>
-                        <option value="bs">Bs.</option>
-                      </select>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={quickCalc.packCost}
-                        onChange={e => setQuickCalc(prev => ({ ...prev, packCost: e.target.value }))}
-                        placeholder="10.00"
-                        className="w-full px-2.5 py-2 text-sm font-bold font-mono focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Unidades que contiene */}
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Unidades en el Bulto / Caja
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={quickCalc.unitsPerPack}
-                      onChange={e => setQuickCalc(prev => ({ ...prev, unitsPerPack: e.target.value }))}
-                      placeholder="10"
-                      className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Precio de Venta al Público por Unidad */}
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Precio de Venta al Público (c/u)
-                    </label>
-                    <div className="flex rounded-xl overflow-hidden border border-slate-300 bg-white">
-                      <select
-                        value={quickCalc.saleCurrency}
-                        onChange={e => setQuickCalc(prev => ({ ...prev, saleCurrency: e.target.value }))}
-                        className="bg-slate-100 text-xs font-black px-2 py-2 border-r border-slate-200 text-slate-700 focus:outline-none"
-                      >
-                        <option value="usd">$ USD</option>
-                        <option value="bs">Bs.</option>
-                      </select>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={quickCalc.salePriceUnit}
-                        onChange={e => setQuickCalc(prev => ({ ...prev, salePriceUnit: e.target.value }))}
-                        placeholder="2.20"
-                        className="w-full px-2.5 py-2 text-sm font-bold font-mono text-emerald-700 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Botones de Margen Sugerido Rápido */}
-                <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase">Margen sugerido c/u:</span>
-                  {[30, 40, 50, 70, 100].map(pct => {
-                    return (
-                      <button
-                        key={pct}
-                        type="button"
-                        onClick={() => {
-                          const suggestedUsd = (unitCostUsd * (1 + pct / 100)).toFixed(2);
-                          setQuickCalc(prev => ({
-                            ...prev,
-                            saleCurrency: 'usd',
-                            salePriceUnit: suggestedUsd
-                          }));
-                        }}
-                        className="px-2 py-0.5 bg-white hover:bg-emerald-100 hover:text-emerald-900 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold font-mono transition-colors"
-                      >
-                        +{pct}% ({((unitCostUsd * (1 + pct / 100))).toFixed(2)}$)
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Panel de Resultados Detallados ($ USD y Bs) */}
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-3xl space-y-4 shadow-lg">
-                <div className="flex items-center justify-between border-b border-slate-700 pb-2.5">
-                  <span className="text-xs font-black uppercase text-amber-400">Resultados del Cálculo</span>
-                  <span className="text-[11px] text-slate-300 font-mono">
-                    1 USD = {currentRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs
-                  </span>
-                </div>
-
-                {/* Grid 2 Columnas de Métricas */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
-                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Costo Unitario</span>
-                    <span className="text-base font-black font-mono text-white block mt-0.5">
-                      ${unitCostUsd.toFixed(2)}
-                    </span>
-                    <span className="text-[11px] text-amber-300 font-mono">
-                      Bs. {unitCostBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
-                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Precio Venta (c/u)</span>
-                    <span className="text-base font-black font-mono text-emerald-400 block mt-0.5">
-                      ${salePriceUsd.toFixed(2)}
-                    </span>
-                    <span className="text-[11px] text-emerald-300 font-mono">
-                      Bs. {salePriceBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
-                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Ganancia (c/u)</span>
-                    <span className="text-base font-black font-mono text-emerald-400 block mt-0.5">
-                      +${unitProfitUsd.toFixed(2)}
-                    </span>
-                    <span className="text-[11px] text-emerald-300 font-mono">
-                      +Bs. {unitProfitBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
-                    <span className="text-[10px] text-slate-400 block font-bold uppercase">Margen Real</span>
-                    <span className="text-base font-black font-mono text-amber-400 block mt-0.5">
-                      {marginGrossPct.toFixed(1)}%
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono block">
-                      +{markupPct.toFixed(1)}% s/costo
-                    </span>
-                  </div>
-                </div>
-
-                {/* Resumen del Lote Completo */}
-                <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block uppercase font-bold">Inversión del Lote:</span>
-                    <span className="text-sm font-black font-mono text-rose-300">
-                      ${totalLotCostUsd.toFixed(2)} / Bs. {totalLotCostBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block uppercase font-bold">Ingreso Total Esperado:</span>
-                    <span className="text-sm font-black font-mono text-sky-300">
-                      ${totalLotRevenueUsd.toFixed(2)} / Bs. {totalLotRevenueBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-emerald-400 block uppercase font-bold">Ganancia Total Proyectada:</span>
-                    <span className="text-base font-black font-mono text-emerald-400">
-                      +${totalLotProfitUsd.toFixed(2)} USD
-                    </span>
-                    <span className="text-[10px] text-emerald-300 font-mono block">
-                      +Bs. {totalLotProfitBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Botón Cerrar */}
-              <div className="flex items-center justify-between pt-2">
-                <button
-                  type="button"
-                  onClick={() => setQuickCalc({ packCost: '10', currency: 'usd', unitsPerPack: '10', salePriceUnit: '2.20', saleCurrency: 'usd' })}
-                  className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 font-bold"
-                >
-                  Reiniciar Valores Ejemplo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowQuickCalculator(false)}
-                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-all shadow-sm"
-                >
-                  Cerrar Calculadora
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
+      <QuickCalculatorModal
+        isOpen={showQuickCalculator}
+        onClose={() => setShowQuickCalculator(false)}
+        bcvDolar={bcvDolar}
+        bcvEuro={bcvEuro}
+        setBcvDolar={setBcvDolar}
+        setBcvEuro={setBcvEuro}
+        bcvSource={bcvSource}
+        bcvLastUpdated={bcvLastUpdated}
+        bcvLoading={bcvLoading}
+        onRefreshRates={() => fetchBcvRate(true)}
+      />
 
       {/* ============================================================ */}
       {/* 5. MODAL AGREGAR / EDITAR PRODUCTO (ALMACÉN)                 */}

@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const https = require('https');
 const db = require('./db');
 require('dotenv').config();
 
@@ -1096,78 +1097,157 @@ app.get('/api/inventory-batches', async (req, res) => {
 });
 
 // ==========================================
-// TASA OFICIAL BCV EN VIVO CON MULTI-RESPALDO
-// ==========================================
-let cachedBcvRate = {
+// =================================================================
+// SCRIPT MAESTRO BCV: DÓLAR Y EURO BCV SIMULTÁNEOS
+// Estrategia:
+// 1. Web Oficial BCV (Scraping directo) -> Prioridad Máxima
+// 2. APIs de Respaldo DolarApi Oficial (USD y EUR)
+// 3. APIs de Respaldo Internacionales (ExchangeRate API)
+// =================================================================
+let cachedBcvData = {
+  dolar: 930.00,
+  euro: 1012.51,
   rate: 930.00,
-  source: 'DolarApi Oficial',
+  source: 'Web Oficial BCV',
   last_updated: new Date().toISOString()
 };
+let lastBcvFetchTime = 0;
 
-async function getBcvRateWithFallbacks() {
-  // 1. Primaria: DolarApi Venezuela (https://ve.dolarapi.com/v1/dolares/oficial)
-  try {
-    const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: AbortSignal.timeout(4000) });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.promedio && parseFloat(data.promedio) > 0) {
-        cachedBcvRate = {
-          rate: parseFloat(data.promedio),
-          source: 'BCV Oficial (DolarApi)',
-          last_updated: data.fechaActualizacion || new Date().toISOString()
-        };
-        return cachedBcvRate;
-      }
+function fetchScrapeBCV() {
+  return new Promise((resolve) => {
+    try {
+      const req = https.get('https://www.bcv.org.ve', {
+        rejectUnauthorized: false,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        },
+        timeout: 6000
+      }, (res) => {
+        let data = '';
+        res.on('data', chunk => data += chunk);
+        res.on('end', () => {
+          let precioDolar = 0;
+          let precioEuro = 0;
+          const matchDolar = data.match(/id="dolar"[\s\S]*?<strong[^>]*>\s*([\d.,]+)\s*<\/strong>/i);
+          if (matchDolar && matchDolar[1]) {
+            precioDolar = parseFloat(matchDolar[1].trim().replace(/\./g, '').replace(',', '.'));
+          }
+          const matchEuro = data.match(/id="euro"[\s\S]*?<strong[^>]*>\s*([\d.,]+)\s*<\/strong>/i);
+          if (matchEuro && matchEuro[1]) {
+            precioEuro = parseFloat(matchEuro[1].trim().replace(/\./g, '').replace(',', '.'));
+          }
+          if (precioDolar > 0 && precioEuro > 0) {
+            resolve({ dolar: precioDolar, euro: precioEuro, source: 'Web Oficial BCV' });
+          } else {
+            resolve(null);
+          }
+        });
+      });
+      req.on('error', () => resolve(null));
+      req.on('timeout', () => {
+        req.destroy();
+        resolve(null);
+      });
+    } catch (e) {
+      resolve(null);
     }
-  } catch (err1) {
-    console.warn('⚠️ Fallo API primaria BCV (DolarApi):', err1.message);
+  });
+}
+
+async function getBcvRateWithFallbacks(force = false) {
+  const now = Date.now();
+  // Retornar caché si se consultó hace menos de 2 minutos (y no es forzado)
+  if (!force && now - lastBcvFetchTime < 120000 && cachedBcvData.dolar > 0) {
+    return cachedBcvData;
   }
 
-  // 2. Respaldo Secundario: open.er-api.com
+  // 1. INTENTO 1: Web Oficial BCV (Scraping directo)
   try {
-    const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000) });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.rates && data.rates.VES && parseFloat(data.rates.VES) > 0) {
-        cachedBcvRate = {
-          rate: parseFloat(data.rates.VES),
-          source: 'ExchangeRate Open API (VES)',
-          last_updated: new Date().toISOString()
-        };
-        return cachedBcvRate;
-      }
+    const directBCV = await fetchScrapeBCV();
+    if (directBCV && directBCV.dolar > 0 && directBCV.euro > 0) {
+      cachedBcvData = {
+        dolar: directBCV.dolar,
+        euro: directBCV.euro,
+        rate: directBCV.dolar,
+        source: directBCV.source,
+        last_updated: new Date().toISOString()
+      };
+      lastBcvFetchTime = now;
+      return cachedBcvData;
     }
-  } catch (err2) {
-    console.warn('⚠️ Fallo API secundaria BCV (open.er-api):', err2.message);
+  } catch (errScrape) {
+    console.warn('⚠️ Scraping directo BCV no disponible:', errScrape.message);
   }
 
-  // 3. Respaldo Terciario: api.exchangerate-api.com
+  // 2. INTENTO 2: APIs de Respaldo DolarApi Oficial
+  let dolar = cachedBcvData.dolar;
+  let euro = cachedBcvData.euro;
+  let source = 'DolarApi Oficial';
+
   try {
-    const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD', { signal: AbortSignal.timeout(4000) });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.rates && data.rates.VES && parseFloat(data.rates.VES) > 0) {
-        cachedBcvRate = {
-          rate: parseFloat(data.rates.VES),
-          source: 'ExchangeRate-API (VES)',
-          last_updated: new Date().toISOString()
-        };
-        return cachedBcvRate;
+    const resDolar = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: AbortSignal.timeout(4000) });
+    if (resDolar.ok) {
+      const dataD = await resDolar.json();
+      if (dataD && dataD.promedio && parseFloat(dataD.promedio) > 0) {
+        dolar = parseFloat(dataD.promedio);
       }
     }
-  } catch (err3) {
-    console.warn('⚠️ Fallo API terciaria BCV:', err3.message);
+  } catch (err) {}
+
+  try {
+    const resEuro = await fetch('https://ve.dolarapi.com/v1/euros/oficial', { signal: AbortSignal.timeout(4000) });
+    if (resEuro.ok) {
+      const dataE = await resEuro.json();
+      if (dataE && dataE.promedio && parseFloat(dataE.promedio) > 0) {
+        euro = parseFloat(dataE.promedio);
+      }
+    }
+  } catch (err) {}
+
+  // 3. INTENTO 3: Respaldo secundario internacional (ExchangeRate API)
+  if (!dolar || dolar <= 0) {
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.rates?.VES) {
+          dolar = parseFloat(data.rates.VES);
+          source = 'ExchangeRate Open API';
+        }
+      }
+    } catch (e) {}
   }
 
-  return cachedBcvRate;
+  if (!euro || euro <= 0) {
+    try {
+      const res = await fetch('https://api.exchangerate-api.com/v4/latest/EUR', { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.rates?.VES) {
+          euro = parseFloat(data.rates.VES);
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (dolar > 0) cachedBcvData.dolar = dolar;
+  if (euro > 0) cachedBcvData.euro = euro;
+  cachedBcvData.rate = cachedBcvData.dolar;
+  cachedBcvData.source = source;
+  cachedBcvData.last_updated = new Date().toISOString();
+  lastBcvFetchTime = now;
+
+  return cachedBcvData;
 }
 
 app.get('/api/bcv-rate', async (req, res) => {
   try {
-    const bcvData = await getBcvRateWithFallbacks();
+    const force = req.query.force === 'true';
+    const bcvData = await getBcvRateWithFallbacks(force);
     res.json({ success: true, ...bcvData });
   } catch (err) {
-    res.json({ success: true, ...cachedBcvRate, warning: err.message });
+    res.json({ success: true, ...cachedBcvData, warning: err.message });
   }
 });
 
