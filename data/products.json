@@ -682,5 +682,14 @@
     "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412705-1796084149626.jpg",
     "is_active": true
+  },
+  {
+    "id": 88,
+    "name": "Charmy",
+    "category": "Snacks",
+    "price_usd": 0.2,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412706-1796084225673.jpg",
+    "is_active": true
   }
 ]
