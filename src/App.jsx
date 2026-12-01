@@ -139,7 +139,7 @@ export default function App() {
 
   // Estados de Pago
   const [paymentMethods, setPaymentMethods] = useState({
-    divisas: { selected: true, amountUsd: '', amountBs: '' },
+    divisas: { selected: false, amountUsd: '', amountBs: '' },
     pagoMovil: { selected: false, amountUsd: '', amountBs: '' },
     puntoVenta: { selected: false, amountUsd: '', amountBs: '' },
     efectivoBs: { selected: false, amountUsd: '', amountBs: '' }
@@ -601,7 +601,10 @@ export default function App() {
 
   // Suma de montos asignados en USD cuando hay múltiples métodos seleccionados
   const totalAssignedUsd = useMemo(() => {
-    if (selectedPaymentKeys.length <= 1) {
+    if (selectedPaymentKeys.length === 0) {
+      return 0;
+    }
+    if (selectedPaymentKeys.length === 1) {
       return totalUsd;
     }
     return selectedPaymentKeys.reduce((acc, k) => {
@@ -617,12 +620,12 @@ export default function App() {
   const handleOpenPayment = () => {
     if (totalItemsCount === 0) return;
     setPaymentMethods({
-      divisas: { selected: true, amountUsd: totalUsd.toFixed(2), amountBs: totalBs.toFixed(2) },
+      divisas: { selected: false, amountUsd: '', amountBs: '' },
       pagoMovil: { selected: false, amountUsd: '', amountBs: '' },
       puntoVenta: { selected: false, amountUsd: '', amountBs: '' },
       efectivoBs: { selected: false, amountUsd: '', amountBs: '' }
     });
-    setCashReceivedUsd(totalUsd.toString());
+    setCashReceivedUsd('');
     setShowPaymentModal(true);
   };
 
@@ -644,9 +647,10 @@ export default function App() {
 
       const selectedKeys = Object.keys(newMethods).filter(k => newMethods[k].selected);
 
-      // Si no queda ninguno, no permitir deseleccionar el último
+      // Si no queda ningún método seleccionado, limpiar montos y vuelto
       if (selectedKeys.length === 0) {
-        return prev;
+        setCashReceivedUsd('');
+        return newMethods;
       }
 
       // Si queda un único método, asignarle automáticamente el 100% de la venta
@@ -657,6 +661,11 @@ export default function App() {
           amountUsd: totalUsd.toFixed(2),
           amountBs: totalBs.toFixed(2)
         };
+        if (onlyKey === 'divisas') {
+          setCashReceivedUsd(totalUsd.toString());
+        } else {
+          setCashReceivedUsd('');
+        }
       } else if (willBeSelected) {
         // Si activamos un método nuevo en pago mixto, sugerirle el restante
         const sumOthers = selectedKeys
@@ -717,12 +726,13 @@ export default function App() {
 
   // Vuelto / Cambio calculado
   const vueltoCalculado = useMemo(() => {
+    if (!paymentMethods.divisas.selected) return { usd: 0, bs: 0 };
     const received = parseFloat(cashReceivedUsd) || 0;
     const assignedDivisas = selectedPaymentKeys.length > 1
       ? (parseFloat(paymentMethods.divisas.amountUsd) || 0)
       : totalUsd;
     const diff = received - assignedDivisas;
-    if (diff > 0 && paymentMethods.divisas.selected && assignedDivisas > 0) {
+    if (diff > 0 && assignedDivisas > 0) {
       return {
         usd: parseFloat(diff.toFixed(2)),
         bs: parseFloat((diff * exchangeRate).toFixed(2))
@@ -994,6 +1004,36 @@ export default function App() {
     setIsAdminUnlocked(false);
     sessionStorage.removeItem('kiosco_admin_unlocked');
     setActiveTab('pos');
+  };
+
+  // Reiniciar todas las ventas y cierres de días anteriores a cero (exclusivo para iniciar operaciones reales)
+  const handleResetSalesHistory = () => {
+    requireAdminAuth(async () => {
+      const confirmed = window.confirm(
+        '⚠️ ATENCIÓN: ¿Estás seguro de que deseas reiniciar todas las ventas y cierres anteriores?\n\n' +
+        'Esta acción limpiará el histórico de ventas y dejará el sistema en cero para iniciar operaciones reales.\n' +
+        'Los productos del almacén e inventario NO se eliminarán.'
+      );
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch('/api/admin/reset-sales', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: '2200' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('🧹 ¡Historial de ventas y cierres reiniciado a cero con éxito!');
+          loadAccountingReport(accountingPeriod);
+          if (loadClosingsHistory) loadClosingsHistory();
+        } else {
+          alert('Error al reiniciar: ' + (data.error || 'No autorizado'));
+        }
+      } catch (err) {
+        alert('Error de conexión: ' + err.message);
+      }
+    });
   };
 
   // Abrir Modal de Producto (Nuevo o Editar)
@@ -1907,6 +1947,15 @@ export default function App() {
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{showClosingsHistory ? 'Ocultar Cierres' : 'Historial Cierres'}</span>
                 </button>
+
+                <button
+                  onClick={handleResetSalesHistory}
+                  className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all active:scale-95"
+                  title="Limpiar todas las ventas y dejar el sistema en cero para iniciar jornada real (requiere PIN)"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Limpiar Ventas</span>
+                </button>
               </div>
             </div>
 
@@ -2748,6 +2797,15 @@ export default function App() {
                 )}
               </div>
 
+              {selectedPaymentKeys.length === 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900 flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-amber-800 leading-snug">
+                    Selecciona la forma de pago con la que el cliente cancelará su compra.
+                  </p>
+                </div>
+              )}
+
               {selectedPaymentKeys.length > 1 && (
                 <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900 flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
@@ -3143,10 +3201,15 @@ export default function App() {
               </button>
               <button
                 onClick={handleConfirmSale}
-                className="flex-2 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+                disabled={selectedPaymentKeys.length === 0}
+                className={`flex-2 py-3.5 rounded-xl font-black text-base shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 ${
+                  selectedPaymentKeys.length === 0
+                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/20'
+                }`}
               >
                 <CheckCircle2 className="w-5 h-5" />
-                <span>CONFIRMAR Y GUARDAR</span>
+                <span>{selectedPaymentKeys.length === 0 ? 'SELECCIONA FORMA DE PAGO' : 'CONFIRMAR Y GUARDAR'}</span>
               </button>
             </div>
           </div>

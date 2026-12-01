@@ -1638,6 +1638,28 @@ app.get('/api/settings', async (req, res) => {
   }
 });
 
+// Reinicio / Limpieza total de ventas y cierres de días anteriores (protegido por PIN de admin)
+app.post('/api/admin/reset-sales', async (req, res) => {
+  try {
+    const { pin } = req.body;
+    const dbRes = await db.query("SELECT value FROM settings WHERE key = 'admin_pin'");
+    const currentPin = dbRes.rows.length > 0 ? dbRes.rows[0].value : '2200';
+    if (!pin || pin.toString().trim() !== currentPin.toString().trim()) {
+      return res.status(401).json({ success: false, error: 'Contraseña de administrador incorrecta' });
+    }
+
+    await db.query(`
+      TRUNCATE sales, sale_items, sale_payments, daily_closings, kiosco_report_logs RESTART IDENTITY CASCADE;
+    `);
+
+    console.log('🧹 Tablas de ventas, items, pagos, cierres diarios y report logs limpiadas exitosamente.');
+    res.json({ success: true, message: 'Tablas de ventas y cierres reseteadas a cero exitosamente' });
+  } catch (err) {
+    console.error('Error al resetear ventas:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.post('/api/settings/verify-pin', async (req, res) => {
   try {
     const { pin } = req.body;
