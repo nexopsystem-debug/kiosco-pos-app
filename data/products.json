@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 17,
+    "stock": 16,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 19,
+    "stock": 18,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -823,7 +823,7 @@
     "name": "Caramelos Chao Mora Azul",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 50,
+    "stock": 48,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_347443-1796093523414.jpg",
     "is_active": true
   },
@@ -1149,6 +1149,15 @@
     "price_usd": 1.5,
     "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414067-1796228515727.jpg",
+    "is_active": true
+  },
+  {
+    "id": 140,
+    "name": "Coco crunch",
+    "category": "Galletas",
+    "price_usd": 1.5,
+    "stock": 5,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/verify-ping-1795576674769.png",
     "is_active": true
   }
 ]
