@@ -1015,5 +1015,14 @@
     "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413644-1796172351845.jpg",
     "is_active": true
+  },
+  {
+    "id": 125,
+    "name": "Raquety Queso",
+    "category": "Snacks",
+    "price_usd": 0.8,
+    "stock": 6,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413662-1796173477887.jpg",
+    "is_active": true
   }
 ]
