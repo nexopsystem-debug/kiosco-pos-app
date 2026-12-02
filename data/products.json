@@ -934,5 +934,14 @@
     "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413587-1796169243206.jpg",
     "is_active": true
+  },
+  {
+    "id": 116,
+    "name": "Gomitas Trululu",
+    "category": "Gomitas",
+    "price_usd": 1,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413588-1796169792262.jpg",
+    "is_active": true
   }
 ]
