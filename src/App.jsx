@@ -49,7 +49,8 @@ import {
   Percent,
   Zap,
   HandCoins,
-  SmartphoneCharging
+  SmartphoneCharging,
+  Phone
 } from 'lucide-react';
 
 const PRESET_IMAGES = [
@@ -1521,9 +1522,12 @@ export default function App() {
         {
           is_service: true,
           service_type: serviceSale.service_type,
+          name: serviceSale.title,
           product_name: serviceSale.title,
           recipient: serviceSale.recipient,
-          requested_amount: serviceSale.requestedAmount,
+          requested_amount: serviceSale.requestedAmountBs,
+          total_charged_bs: serviceSale.totalChargedBs,
+          total_charged_usd: serviceSale.totalChargedUsd,
           commission_pct: 20,
           quantity: 1,
           price_usd: serviceSale.amountUsd,
@@ -1623,7 +1627,10 @@ export default function App() {
           vuelto_usd: finalVueltoUsd,
           vuelto_bs: finalVueltoBs,
           payments: payments,
-          serviceTitle: serviceSale ? serviceSale.title : null
+          serviceTitle: serviceSale ? serviceSale.title : null,
+          serviceType: serviceSale ? serviceSale.service_type : null,
+          serviceChargedBs: serviceSale ? serviceSale.totalChargedBs : null,
+          serviceChargedUsd: serviceSale ? serviceSale.totalChargedUsd : null
         });
         setShowPaymentModal(false);
         setShowSuccessModal(true);
@@ -1660,7 +1667,10 @@ export default function App() {
           vuelto_usd: finalVueltoUsd,
           vuelto_bs: finalVueltoBs,
           isOffline: true,
-          serviceTitle: serviceSale ? serviceSale.title : null
+          serviceTitle: serviceSale ? serviceSale.title : null,
+          serviceType: serviceSale ? serviceSale.service_type : null,
+          serviceChargedBs: serviceSale ? serviceSale.totalChargedBs : null,
+          serviceChargedUsd: serviceSale ? serviceSale.totalChargedUsd : null
         };
         const updatedQueue = [...offlineSalesQueue, offlineSaleRecord];
         setOfflineSalesQueue(updatedQueue);
@@ -1685,7 +1695,10 @@ export default function App() {
           vuelto: { usd: finalVueltoUsd, bs: finalVueltoBs },
           payments: payments,
           isOffline: true,
-          serviceTitle: serviceSale ? serviceSale.title : null
+          serviceTitle: serviceSale ? serviceSale.title : null,
+          serviceType: serviceSale ? serviceSale.service_type : null,
+          serviceChargedBs: serviceSale ? serviceSale.totalChargedBs : null,
+          serviceChargedUsd: serviceSale ? serviceSale.totalChargedUsd : null
         });
         setShowPaymentModal(false);
         setShowSuccessModal(true);
@@ -2291,7 +2304,7 @@ export default function App() {
               >
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400 group-hover:scale-105 transition-transform">
-                    <SmartphoneCharging className="w-4 h-4" />
+                    <Phone className="w-4 h-4" />
                   </div>
                   <div>
                     <span className="text-xs font-black text-white block leading-tight">Recargas</span>
@@ -2309,7 +2322,7 @@ export default function App() {
               >
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 group-hover:scale-105 transition-transform">
-                    <HandCoins className="w-4 h-4" />
+                    <Banknote className="w-4 h-4" />
                   </div>
                   <div>
                     <span className="text-xs font-black text-white block leading-tight">Avances</span>
@@ -2536,9 +2549,10 @@ export default function App() {
       {activeTab === 'recargas' && (() => {
         const reqBs = parseFloat(recargaForm.amountBs) || 0;
         const isValidAmount = reqBs >= 500;
-        const comisionBs = reqBs * 0.20;
-        const totalCobrarBs = reqBs * 1.20;
-        const totalCobrarUsd = totalCobrarBs / exchangeRate;
+        const comisionBs = parseFloat((reqBs * 0.20).toFixed(2));
+        const comisionUsd = parseFloat((comisionBs / exchangeRate).toFixed(2));
+        const totalCobrarBs = parseFloat((reqBs * 1.20).toFixed(2));
+        const totalCobrarUsd = parseFloat((totalCobrarBs / exchangeRate).toFixed(2));
 
         return (
           <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 pb-28">
@@ -2559,15 +2573,15 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2.5 bg-sky-100 text-sky-700 rounded-2xl">
-                    <SmartphoneCharging className="w-6 h-6" />
+                    <Phone className="w-6 h-6" />
                   </div>
                   <div>
                     <h2 className="text-lg font-black text-slate-800 leading-tight">Recargas de Saldo</h2>
-                    <p className="text-xs text-slate-500">Comisión automática del 20% calculada en Bolívares (mínimo 500 Bs.)</p>
+                    <p className="text-xs text-slate-500">Comisión del 20% (solo se registra la ganancia en sistema)</p>
                   </div>
                 </div>
                 <span className="bg-sky-50 text-sky-700 border border-sky-200 text-xs font-black px-2.5 py-1 rounded-xl">
-                  +20% Comisión
+                  +20% Ganancia
                 </span>
               </div>
 
@@ -2639,7 +2653,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Resumen de cobro en vivo con el 20% (solo visible si >= 500 Bs) */}
+              {/* Resumen de cobro en vivo y ganancia del 20% (solo visible si >= 500 Bs) */}
               {isValidAmount && (
                 <div className="bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 space-y-2.5">
                   <div className="flex justify-between items-center text-xs text-slate-600">
@@ -2648,25 +2662,23 @@ export default function App() {
                       Bs. {reqBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center text-xs text-sky-700">
-                    <span className="font-semibold flex items-center gap-1">
-                      <Percent className="w-3.5 h-3.5" /> Comisión del Servicio (20%):
-                    </span>
-                    <span className="font-bold font-mono">
-                      +Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <div className="flex justify-between items-center text-xs text-slate-700">
+                    <span>Total a Cobrar al Cliente (+20%):</span>
+                    <span className="font-bold font-mono text-sky-800">
+                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${totalCobrarUsd.toFixed(2)} USD)
                     </span>
                   </div>
                   <div className="pt-3 border-t border-sky-200 flex justify-between items-baseline">
                     <div>
-                      <span className="text-xs font-black uppercase text-sky-900 block leading-none">Total a Cobrar (+20%)</span>
-                      <span className="text-[10px] text-slate-500 font-medium">Tasa fija: 1.000 Bs/$</span>
+                      <span className="text-xs font-black uppercase text-emerald-800 block leading-none">Ganancia a Registrar (20%)</span>
+                      <span className="text-[10px] text-slate-500 font-medium">Solo se registra la comisión en ventas</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono block leading-tight">
-                        Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <span className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono block leading-tight">
+                        Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
-                      <span className="text-xs font-bold text-slate-600 font-mono">
-                        ≈ ${totalCobrarUsd.toFixed(2)} USD
+                      <span className="text-xs font-bold text-emerald-700 font-mono">
+                        ≈ ${comisionUsd.toFixed(2)} USD
                       </span>
                     </div>
                   </div>
@@ -2680,30 +2692,28 @@ export default function App() {
                 <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
-                      Recarga {recargaForm.operator}
+                      Recarga {recargaForm.operator} · Cobrar: Bs. {totalCobrarBs.toLocaleString('es-VE')} (${totalCobrarUsd.toFixed(2)})
                     </span>
-                    <span className="text-xl font-black text-sky-700 font-mono">
-                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-xs text-slate-600 font-semibold ml-2 font-mono">
-                      (${totalCobrarUsd.toFixed(2)} USD)
+                    <span className="text-xs font-bold text-emerald-700 block">
+                      Ganancia a registrar: <strong className="text-base font-black font-mono">Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} (${comisionUsd.toFixed(2)})</strong>
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      const totBs = parseFloat(totalCobrarBs.toFixed(2));
-                      const totUsd = parseFloat(totalCobrarUsd.toFixed(2));
                       handleOpenServicePayment({
                         service_type: 'recarga',
-                        title: `Recarga ${recargaForm.operator} (${reqBs.toLocaleString('es-VE')} Bs)`,
+                        title: `Ganancia Recarga ${recargaForm.operator} (${reqBs.toLocaleString('es-VE')} Bs)`,
+                        operator: recargaForm.operator,
                         recipient: recargaForm.operator,
-                        requestedAmount: reqBs,
-                        amountUsd: totUsd,
-                        amountBs: totBs
+                        requestedAmountBs: reqBs,
+                        totalChargedBs: totalCobrarBs,
+                        totalChargedUsd: totalCobrarUsd,
+                        amountBs: comisionBs,
+                        amountUsd: comisionUsd
                       });
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 sm:px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
                   >
                     <CheckCircle2 className="w-5 h-5" />
                     <span>Concretar Venta</span>
@@ -2722,6 +2732,7 @@ export default function App() {
         const reqBs = parseFloat(avanceForm.amountBs) || 0;
         const isValidAmount = reqBs >= 500;
         const comisionBs = reqBs * 0.20;
+        const comisionUsd = comisionBs / exchangeRate;
         const totalCobrarBs = reqBs * 1.20;
         const totalCobrarUsd = totalCobrarBs / exchangeRate;
 
@@ -2744,15 +2755,15 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2.5 bg-amber-100 text-amber-700 rounded-2xl">
-                    <HandCoins className="w-6 h-6" />
+                    <Banknote className="w-6 h-6" />
                   </div>
                   <div>
                     <h2 className="text-lg font-black text-slate-800 leading-tight">Avance de Efectivo en Caja</h2>
-                    <p className="text-xs text-slate-500">Entrega de efectivo con comisión automática del 20% (mínimo 500 Bs.)</p>
+                    <p className="text-xs text-slate-500">Entrega de efectivo con comisión del 20% (solo se registra la ganancia en caja)</p>
                   </div>
                 </div>
                 <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black px-2.5 py-1 rounded-xl">
-                  +20% Comisión
+                  +20% Ganancia
                 </span>
               </div>
 
@@ -2810,27 +2821,33 @@ export default function App() {
                     <span>Efectivo a Entregar al Cliente:</span>
                     <span className="font-bold font-mono text-slate-800">
                       Bs. {reqBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <span className="text-[10px] text-slate-400 font-normal ml-1">
+                        (${(reqBs / exchangeRate).toFixed(2)})
+                      </span>
                     </span>
                   </div>
                   <div className="flex justify-between items-center text-xs text-amber-800">
                     <span className="font-semibold flex items-center gap-1">
-                      <Percent className="w-3.5 h-3.5" /> Comisión del Avance (20%):
+                      <Percent className="w-3.5 h-3.5" /> Total a Cobrar al Cliente (+20%):
                     </span>
                     <span className="font-bold font-mono">
-                      +Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <span className="text-[10px] text-amber-600 font-normal ml-1">
+                        (${totalCobrarUsd.toFixed(2)})
+                      </span>
                     </span>
                   </div>
                   <div className="pt-3 border-t border-amber-200 flex justify-between items-baseline">
                     <div>
-                      <span className="text-xs font-black uppercase text-amber-900 block leading-none">Total a Cobrar (+20%)</span>
-                      <span className="text-[10px] text-slate-500 font-medium">Tasa fija: 1.000 Bs/$</span>
+                      <span className="text-xs font-black uppercase text-emerald-900 block leading-none">Ganancia a Registrar (20%)</span>
+                      <span className="text-[10px] text-slate-500 font-medium">Solo este monto entrará a caja</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-2xl sm:text-3xl font-black text-amber-700 font-mono block leading-tight">
-                        Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <span className="text-2xl sm:text-3xl font-black text-emerald-700 font-mono block leading-tight">
+                        Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
-                      <span className="text-xs font-bold text-slate-600 font-mono">
-                        ≈ ${totalCobrarUsd.toFixed(2)} USD
+                      <span className="text-xs font-bold text-emerald-800 font-mono">
+                        ≈ ${comisionUsd.toFixed(2)} USD
                       </span>
                     </div>
                   </div>
@@ -2844,30 +2861,27 @@ export default function App() {
                 <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-slate-500 block leading-tight">
-                      Avance de Efectivo en Caja
+                      Avance Caja · Cobrar: Bs. {totalCobrarBs.toLocaleString('es-VE')} (${totalCobrarUsd.toFixed(2)})
                     </span>
-                    <span className="text-xl font-black text-amber-700 font-mono">
-                      Bs. {totalCobrarBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-xs text-slate-600 font-semibold ml-2 font-mono">
-                      (${totalCobrarUsd.toFixed(2)} USD)
+                    <span className="text-xs font-bold text-emerald-700 block">
+                      Ganancia a registrar: <strong className="text-base font-black font-mono">Bs. {comisionBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} (${comisionUsd.toFixed(2)})</strong>
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      const totBs = parseFloat(totalCobrarBs.toFixed(2));
-                      const totUsd = parseFloat(totalCobrarUsd.toFixed(2));
                       handleOpenServicePayment({
                         service_type: 'avance',
-                        title: `Avance de Efectivo (${reqBs.toLocaleString('es-VE')} Bs)`,
+                        title: `Ganancia Avance de Efectivo (${reqBs.toLocaleString('es-VE')} Bs)`,
                         recipient: 'Caja Principal',
-                        requestedAmount: reqBs,
-                        amountUsd: totUsd,
-                        amountBs: totBs
+                        requestedAmountBs: reqBs,
+                        totalChargedBs: totalCobrarBs,
+                        totalChargedUsd: totalCobrarUsd,
+                        amountBs: comisionBs,
+                        amountUsd: comisionUsd
                       });
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 sm:px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
                   >
                     <CheckCircle2 className="w-5 h-5" />
                     <span>Concretar Venta</span>
@@ -4608,22 +4622,41 @@ export default function App() {
 
             {/* Resumen Total de la Venta o Servicio */}
             {serviceSale && (
-              <div className="my-2 p-2.5 bg-sky-50 border border-sky-200 rounded-xl flex items-center justify-between text-xs">
-                <span className="font-bold text-sky-900 flex items-center gap-1">
-                  <Zap className="w-4 h-4 text-sky-600" /> {serviceSale.title}
-                </span>
-                <span className="bg-sky-200/60 text-sky-800 font-bold px-2 py-0.5 rounded-lg text-[10px]">
-                  Servicio +20%
-                </span>
+              <div className="my-2.5 p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                    {serviceSale.service_type === 'recarga' ? (
+                      <Phone className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Banknote className="w-4 h-4 text-amber-600" />
+                    )}
+                    {serviceSale.title}
+                  </span>
+                  <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-lg text-[10px]">
+                    +20% Ganancia
+                  </span>
+                </div>
+                {serviceSale.totalChargedBs && (
+                  <div className="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t border-slate-200">
+                    <span>Cobro total al cliente:</span>
+                    <span className="font-bold text-slate-700 font-mono">
+                      Bs. {Number(serviceSale.totalChargedBs).toLocaleString('es-VE')} (${Number(serviceSale.totalChargedUsd).toFixed(2)})
+                    </span>
+                  </div>
+                )}
               </div>
             )}
             <div className="my-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold text-emerald-800 uppercase block">Total a Cobrar</span>
+                <span className="text-xs font-semibold text-emerald-800 uppercase block">
+                  {serviceSale ? 'Ganancia a Registrar (20%)' : 'Total a Cobrar'}
+                </span>
                 <span className="text-3xl font-black text-emerald-700 font-mono">${currentSaleUsd.toFixed(2)}</span>
               </div>
               <div className="text-right">
-                <span className="text-xs text-emerald-600 font-bold block">En Bolívares</span>
+                <span className="text-xs text-emerald-600 font-bold block">
+                  {serviceSale ? 'Ganancia en Bs' : 'En Bolívares'}
+                </span>
                 <span className="text-lg font-black text-emerald-800 font-mono">
                   {currentSaleBs.toLocaleString('es-VE')} Bs
                 </span>
@@ -5184,8 +5217,20 @@ export default function App() {
                 </div>
               )}
               {lastSaleData.serviceTitle && (
-                <div className="p-2 bg-sky-50 text-sky-800 rounded-xl text-xs font-bold text-center">
-                  ⚡ {lastSaleData.serviceTitle}
+                <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl text-xs space-y-1">
+                  <div className="flex items-center justify-center gap-1.5 font-bold">
+                    {lastSaleData.serviceType === 'recarga' ? (
+                      <Phone className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Banknote className="w-4 h-4 text-amber-600" />
+                    )}
+                    <span>{lastSaleData.serviceTitle}</span>
+                  </div>
+                  {lastSaleData.serviceChargedBs && (
+                    <div className="text-[11px] text-slate-500 text-center">
+                      Cobrado al cliente: <strong className="text-slate-700">Bs. {Number(lastSaleData.serviceChargedBs).toLocaleString('es-VE')}</strong> (${Number(lastSaleData.serviceChargedUsd).toFixed(2)}) · Ganancia registrada: <strong className="text-emerald-700 font-mono">${lastSaleData.totalUsd?.toFixed(2)}</strong>
+                    </div>
+                  )}
                 </div>
               )}
               {(lastSaleData.vuelto_usd > 0 || lastSaleData.vuelto_bs > 0 || lastSaleData.vuelto?.usd > 0 || lastSaleData.vuelto?.bs > 0) && (

@@ -918,7 +918,7 @@ app.post('/api/sales', async (req, res) => {
         await client.query(
           `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [saleId, null, item.name || 'Servicio', qty, price, subtotal]
+          [saleId, null, item.name || item.product_name || 'Servicio', qty, price, subtotal]
         );
       } else {
         const pRes = await client.query('SELECT name, price_usd FROM products WHERE id = $1', [item.id]);
