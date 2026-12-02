@@ -997,5 +997,14 @@
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413634-1796171601812.jpg",
     "is_active": true
+  },
+  {
+    "id": 123,
+    "name": "Pega Loca",
+    "category": "Varios",
+    "price_usd": 1,
+    "stock": 12,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413638-1796172310305.jpg",
+    "is_active": true
   }
 ]
