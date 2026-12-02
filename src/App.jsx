@@ -689,6 +689,17 @@ export default function App() {
   const [accountingLoading, setAccountingLoading] = useState(false);
   const [accountingSearch, setAccountingSearch] = useState('');
   const [accountingCategory, setAccountingCategory] = useState('Todos');
+  const [accountingViewMode, setAccountingViewMode] = useState('timeline'); // 'timeline' (por hora) o 'products' (por producto)
+
+  // Estados de Edición y Corrección de Ventas (Protegido con PIN 2200)
+  const [showEditSaleModal, setShowEditSaleModal] = useState(false);
+  const [saleToEdit, setSaleToEdit] = useState(null);
+  const [editSaleItems, setEditSaleItems] = useState([]);
+  const [editSaleVueltoUsd, setEditSaleVueltoUsd] = useState(0);
+  const [editSaleVueltoBs, setEditSaleVueltoBs] = useState(0);
+  const [savingSaleEdit, setSavingSaleEdit] = useState(false);
+  const [deletingSale, setDeletingSale] = useState(false);
+  const [cleaningDuplicates, setCleaningDuplicates] = useState(false);
 
   // Estados de Cierre de Caja Oficial
   const [showClosingModal, setShowClosingModal] = useState(false);
@@ -1238,7 +1249,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Productos vendidos filtrados en contabilidad
+  // Ventas cronológicas filtradas en contabilidad (por ticket, producto o método de pago)
+  const filteredAccountingSales = useMemo(() => {
+    if (!accountingData?.recentSales) return [];
+    if (!accountingSearch.trim()) return accountingData.recentSales;
+    const q = accountingSearch.toLowerCase();
+    return accountingData.recentSales.filter(s => {
+      const matchTicket = s.sale_number?.toLowerCase().includes(q);
+      const matchItems = s.items?.some(it => it.product_name?.toLowerCase().includes(q));
+      const matchPayments = s.payments?.some(p => (p.method || '').toLowerCase().includes(q));
+      return matchTicket || matchItems || matchPayments;
+    });
+  }, [accountingData, accountingSearch]);
+
+  // Productos vendidos filtrados en contabilidad (resumen acumulado)
   const filteredAccountingProducts = useMemo(() => {
     if (!accountingData?.productsSold) return [];
     return accountingData.productsSold.filter(p => {
@@ -1832,15 +1856,162 @@ export default function App() {
     }
   };
 
+  const requestAdminPin = (callback) => {
+    setPinInput('');
+    setPinError('');
+    setPendingAdminAction(() => callback);
+    setShowPinModal(true);
+  };
+
   const handleLockAdmin = () => {
     setIsAdminUnlocked(false);
     sessionStorage.removeItem('kiosco_admin_unlocked');
     setActiveTab('pos');
   };
 
+  // Abrir modal de edición de venta solicitando PIN 2200 de admin
+  const handleStartEditSale = (sale) => {
+    requestAdminPin(() => {
+      setSaleToEdit(sale);
+      setEditSaleItems(
+        (sale.items || []).map(it => ({
+          id: it.id,
+          product_id: it.product_id,
+          product_name: it.product_name,
+          quantity: parseInt(it.quantity, 10) || 1,
+          unit_price_usd: parseFloat(it.unit_price_usd) || 0,
+          subtotal_usd: parseFloat(it.subtotal_usd) || 0,
+          image_url: it.image_url || ''
+        }))
+      );
+      setEditSaleVueltoUsd(parseFloat(sale.vuelto_usd) || 0);
+      setEditSaleVueltoBs(parseFloat(sale.vuelto_bs) || 0);
+      setShowEditSaleModal(true);
+    });
+  };
+
+  // Modificar cantidad de un producto en la venta en edición
+  const handleUpdateEditItemQty = (index, delta) => {
+    setEditSaleItems(prev => {
+      const copy = [...prev];
+      const currentQty = copy[index].quantity || 1;
+      const newQty = Math.max(1, currentQty + delta);
+      const unitPrice = copy[index].unit_price_usd || 0;
+      copy[index] = {
+        ...copy[index],
+        quantity: newQty,
+        subtotal_usd: parseFloat((newQty * unitPrice).toFixed(2))
+      };
+      return copy;
+    });
+  };
+
+  // Quitar un producto de la venta en edición
+  const handleRemoveEditItem = (index) => {
+    setEditSaleItems(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Guardar corrección de la venta en el backend con PIN 2200
+  const handleSaveSaleEdit = async () => {
+    if (!saleToEdit) return;
+    if (!editSaleItems.length) {
+      alert('La venta debe tener al menos un producto. Si deseas cancelarla completa, utiliza la opción "Anular Venta".');
+      return;
+    }
+
+    try {
+      setSavingSaleEdit(true);
+      const res = await fetch(`/api/sales/${saleToEdit.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin: '2200',
+          items: editSaleItems,
+          vuelto_usd: editSaleVueltoUsd,
+          vuelto_bs: editSaleVueltoBs
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('✅ ¡Venta actualizada y stock recalculado correctamente!');
+        setShowEditSaleModal(false);
+        setSaleToEdit(null);
+        loadAccountingReport(accountingPeriod, accountingCustomDate);
+        loadProducts();
+      } else {
+        alert('Error al actualizar venta: ' + (data.error || 'No autorizado'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error de conexión al guardar la corrección de venta');
+    } finally {
+      setSavingSaleEdit(false);
+    }
+  };
+
+  // Anular y eliminar la venta completa devolviendo el stock con PIN 2200
+  const handleDeleteSale = async (saleId) => {
+    const targetId = saleId || saleToEdit?.id;
+    if (!targetId) return;
+
+    if (!window.confirm('⚠️ ¿Estás seguro de ANULAR y ELIMINAR esta venta?\n\nEl registro se borrará y todo el stock de sus productos será devuelto inmediatamente al inventario.')) {
+      return;
+    }
+
+    try {
+      setDeletingSale(true);
+      const res = await fetch(`/api/sales/${targetId}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: '2200' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('✅ ¡Venta anulada y unidades devueltas al inventario!');
+        setShowEditSaleModal(false);
+        setSaleToEdit(null);
+        loadAccountingReport(accountingPeriod, accountingCustomDate);
+        loadProducts();
+      } else {
+        alert('Error al anular venta: ' + (data.error || 'No autorizado'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error de conexión al anular la venta');
+    } finally {
+      setDeletingSale(false);
+    }
+  };
+
+  // Limpiar ventas clonadas idénticas por sincronización offline
+  const handleCleanDuplicateSales = () => {
+    requestAdminPin(async () => {
+      try {
+        setCleaningDuplicates(true);
+        const res = await fetch('/api/sales/clean-duplicates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: '2200' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`🧹 ${data.message}`);
+          loadAccountingReport(accountingPeriod, accountingCustomDate);
+          loadProducts();
+        } else {
+          alert('Error al limpiar duplicados: ' + (data.error || 'No autorizado'));
+        }
+      } catch (err) {
+        alert('Error de conexión al limpiar duplicados');
+      } finally {
+        setCleaningDuplicates(false);
+      }
+    });
+  };
+
   // Reiniciar todas las ventas y cierres de días anteriores a cero (exclusivo para iniciar operaciones reales)
   const handleResetSalesHistory = () => {
-    requireAdminAuth(async () => {
+    requestAdminPin(async () => {
       const confirmed = window.confirm(
         '⚠️ ATENCIÓN: ¿Estás seguro de que deseas reiniciar todas las ventas y cierres anteriores?\n\n' +
         'Esta acción limpiará el histórico de ventas y dejará el sistema en cero para iniciar operaciones reales.\n' +
@@ -3535,158 +3706,296 @@ export default function App() {
             </div>
           </div>
 
-          {/* Sección de Productos Vendidos en Tiempo Real */}
+          {/* Sección de Ventas y Productos Vendidos en Tiempo Real */}
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm mb-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-black text-slate-800 flex items-center gap-2">
-                  <span>Productos Vendidos ({filteredAccountingProducts.length})</span>
+                  <span>Productos Vendidos y Registro de Ventas</span>
+                  <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
+                    {accountingViewMode === 'timeline' ? `${filteredAccountingSales.length} ventas` : `${filteredAccountingProducts.length} productos`}
+                  </span>
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Unidades vendidas y monto recaudado en $ y Bs por cada producto
+                  {accountingViewMode === 'timeline'
+                    ? 'Historial cronológico ordenado por hora de venta de hoy con montos reales y botón de editar.'
+                    : 'Unidades vendidas y monto recaudado en $ y Bs acumulado por cada producto.'}
                 </p>
               </div>
 
-              {/* Buscador dentro de Contabilidad */}
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Filtrar producto vendido..."
-                  value={accountingSearch}
-                  onChange={e => setAccountingSearch(e.target.value)}
-                  className="w-full bg-slate-100 text-slate-800 placeholder-slate-400 pl-8 pr-7 py-1.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                {accountingSearch && (
+              {/* Controles: Selector de Vista, Limpieza de Duplicados y Buscador */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Selector de Modo de Visualización */}
+                <div className="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
                   <button
-                    onClick={() => setAccountingSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    onClick={() => setAccountingViewMode('timeline')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                      accountingViewMode === 'timeline'
+                        ? 'bg-white text-emerald-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    <X className="w-3 h-3" />
+                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Por Hora ({accountingData?.recentSales?.length || 0})</span>
                   </button>
-                )}
+                  <button
+                    onClick={() => setAccountingViewMode('products')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                      accountingViewMode === 'products'
+                        ? 'bg-white text-emerald-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Por Producto ({filteredAccountingProducts.length})</span>
+                  </button>
+                </div>
+
+                {/* Botón Deduplicar Ventas Clonadas */}
+                <button
+                  onClick={handleCleanDuplicateSales}
+                  disabled={cleaningDuplicates}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95"
+                  title="Deduplica ventas que se hayan enviado repetidas en el mismo segundo y restaura el stock"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-amber-600 ${cleaningDuplicates ? 'animate-spin' : ''}`} />
+                  <span>{cleaningDuplicates ? 'Limpiando...' : 'Limpiar Duplicados'}</span>
+                </button>
+
+                {/* Buscador dentro de Contabilidad */}
+                <div className="relative w-full sm:w-56">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={accountingViewMode === 'timeline' ? "Buscar por ticket o producto..." : "Filtrar producto..."}
+                    value={accountingSearch}
+                    onChange={e => setAccountingSearch(e.target.value)}
+                    className="w-full bg-slate-100 text-slate-800 placeholder-slate-400 pl-8 pr-7 py-1.5 rounded-xl text-xs border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  {accountingSearch && (
+                    <button
+                      onClick={() => setAccountingSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Lista de Productos Vendidos */}
-            {accountingLoading ? (
-              <div className="py-12 text-center text-slate-400">
-                <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-500" />
-                <p className="text-xs">Cargando reporte de productos vendidos...</p>
-              </div>
-            ) : filteredAccountingProducts.length === 0 ? (
-              <div className="py-12 text-center">
-                <Package className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-                <h4 className="text-sm font-bold text-slate-700">No hay ventas registradas en este período</h4>
-                <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  Prueba cambiando el turno arriba a "Todo el Histórico" o realiza ventas en el Punto de Venta.
-                </p>
-                <button
-                  onClick={() => setActiveTab('pos')}
-                  className="mt-3 px-4 py-2 bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl shadow-sm"
-                >
-                  Ir a Punto de Venta
-                </button>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 mt-2">
-                {filteredAccountingProducts.map((p, idx) => (
-                  <div
-                    key={`${p.productId || idx}-${p.productName}`}
-                    className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-2xl transition-all"
-                  >
-                    {/* Foto 1:1 Cuadrada Centrada y Nombres */}
-                    <div className="flex items-center gap-3 w-full sm:w-auto">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center shadow-inner">
-                        <img
-                          src={p.imageUrl || PRESET_IMAGES[0].url}
-                          alt={p.productName}
-                          className="w-full h-full object-cover object-center"
-                          onError={handleImageError}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md uppercase">
-                            {p.category}
-                          </span>
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">
-                            {p.totalQuantity} {p.totalQuantity === 1 ? 'unidad' : 'unidades'}
-                          </span>
-                        </div>
-                        <h4 className="text-sm font-black text-slate-800 truncate mt-0.5">
-                          {p.productName}
-                        </h4>
-                        <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
-                          P. Unit: ${p.unitPriceUsd.toFixed(2)} / {p.unitPriceBs.toLocaleString('es-VE')} Bs
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Total Recaudado por Producto ($ y Bs) */}
-                    <div className="flex items-center justify-between w-full sm:w-auto gap-4 pl-16 sm:pl-0">
-                      <div className="text-left sm:text-right">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase block leading-none">
-                          Subtotal Recaudado
-                        </span>
-                        <div className="text-base sm:text-lg font-black text-emerald-600 font-mono mt-0.5">
-                          ${p.totalUsd.toFixed(2)}
-                        </div>
-                        <div className="text-xs font-bold text-slate-500 font-mono">
-                          Bs. {p.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
-                        </div>
-                      </div>
-                    </div>
+            {/* VISTA 1: CRONOLÓGICA POR HORA DE VENTAS CON BOTÓN DE EDITAR Y PIN 2200 */}
+            {accountingViewMode === 'timeline' && (
+              <div className="mt-3">
+                {accountingLoading ? (
+                  <div className="py-12 text-center text-slate-400">
+                    <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-500" />
+                    <p className="text-xs">Cargando ventas del período...</p>
                   </div>
-                ))}
+                ) : filteredAccountingSales.length === 0 ? (
+                  <div className="py-12 text-center">
+                    <Receipt className="w-12 h-12 text-slate-300 mx-auto mb-2" />
+                    <h4 className="text-sm font-bold text-slate-700">No hay ventas registradas en este período</h4>
+                    <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                      Las ventas concretadas aparecerán aquí ordenadas por hora con opción a modificarlas o anularlas.
+                    </p>
+                    <button
+                      onClick={() => setActiveTab('pos')}
+                      className="mt-3 px-4 py-2 bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl shadow-sm"
+                    >
+                      Ir a Punto de Venta
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredAccountingSales.map((sale) => {
+                      const saleDate = new Date(sale.created_at);
+                      const timeFormatted = saleDate.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true });
+                      const totalUsd = parseFloat(sale.total_usd) || 0;
+                      const totalBs = parseFloat(sale.total_bs) || 0;
+                      const hasVuelto = (parseFloat(sale.vuelto_usd) > 0 || parseFloat(sale.vuelto_bs) > 0);
+
+                      return (
+                        <div
+                          key={sale.id}
+                          className="bg-slate-50/70 hover:bg-slate-100/60 p-3.5 sm:p-4 rounded-2xl border border-slate-200 transition-all hover:shadow-sm"
+                        >
+                          {/* Fila Superior: Hora, Ticket, Métodos de Pago, Total y Botón Editar */}
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200/80">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {/* Hora Formateada en Badge Destacado */}
+                              <span className="bg-emerald-500 text-slate-950 font-black px-2.5 py-1 rounded-xl text-xs font-mono shadow-xs flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>{timeFormatted}</span>
+                              </span>
+
+                              {/* Ticket de Venta */}
+                              <span className="font-mono font-black text-slate-800 text-xs px-2 py-0.5 bg-white border border-slate-200 rounded-lg">
+                                {sale.sale_number}
+                              </span>
+
+                              {/* Métodos de Pago */}
+                              {sale.payments && Array.isArray(sale.payments) && sale.payments.length > 0 && (
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  {sale.payments.map((pay, i) => (
+                                    <span key={i} className="text-[10px] bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-md font-semibold">
+                                      {pay.method}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Total de la Venta y Botón de Editar */}
+                            <div className="flex items-center justify-between sm:justify-end gap-3">
+                              <div className="text-left sm:text-right">
+                                <span className="font-mono font-black text-emerald-600 text-base sm:text-lg block leading-none">
+                                  ${totalUsd.toFixed(2)}
+                                </span>
+                                <span className="font-mono text-[11px] font-bold text-slate-500 block mt-0.5">
+                                  Bs. {totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                                </span>
+                              </div>
+
+                              {/* Botón de Editar Venta (Pide PIN 2200) */}
+                              <button
+                                onClick={() => handleStartEditSale(sale)}
+                                className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95"
+                                title="Editar cantidades, corregir productos o anular venta (PIN 2200)"
+                              >
+                                <Edit className="w-3.5 h-3.5 text-amber-600" />
+                                <span>Editar Venta</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Lista de Productos Vendidos en Este Ticket */}
+                          <div className="mt-2.5 space-y-1.5">
+                            {sale.items && Array.isArray(sale.items) && sale.items.length > 0 ? (
+                              sale.items.map((it, idx) => (
+                                <div
+                                  key={idx}
+                                  className="flex items-center justify-between gap-2 py-1 px-2 rounded-xl bg-white/70 border border-slate-200/60 text-xs"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-7 h-7 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center">
+                                      {it.image_url ? (
+                                        <img src={it.image_url} alt={it.product_name} className="w-full h-full object-cover" onError={handleImageError} />
+                                      ) : (
+                                        <Package className="w-3.5 h-3.5 text-slate-400" />
+                                      )}
+                                    </div>
+                                    <span className="font-bold text-slate-800 truncate">
+                                      {it.product_name}
+                                    </span>
+                                    <span className="text-[11px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-md">
+                                      x{it.quantity}
+                                    </span>
+                                  </div>
+
+                                  <div className="text-right shrink-0 font-mono">
+                                    <span className="text-slate-500 text-[11px] mr-2">
+                                      (${parseFloat(it.unit_price_usd).toFixed(2)} c/u)
+                                    </span>
+                                    <span className="font-bold text-slate-800">
+                                      ${parseFloat(it.subtotal_usd).toFixed(2)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="text-xs text-slate-400 italic">
+                                {sale.items_count} producto(s) registrado(s) en ticket
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Vuelto Entregado si aplica */}
+                          {hasVuelto && (
+                            <div className="mt-2 pt-1.5 border-t border-slate-200/60 flex items-center gap-2 text-[11px] text-amber-800 font-mono">
+                              <span className="font-bold">🔄 Vuelto Entregado:</span>
+                              {parseFloat(sale.vuelto_usd) > 0 && <span>${parseFloat(sale.vuelto_usd).toFixed(2)}</span>}
+                              {parseFloat(sale.vuelto_usd) > 0 && parseFloat(sale.vuelto_bs) > 0 && <span>•</span>}
+                              {parseFloat(sale.vuelto_bs) > 0 && <span>Bs. {parseFloat(sale.vuelto_bs).toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* VISTA 2: RESUMEN ACUMULADO POR PRODUCTO */}
+            {accountingViewMode === 'products' && (
+              <div className="mt-3">
+                {accountingLoading ? (
+                  <div className="py-12 text-center text-slate-400">
+                    <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-500" />
+                    <p className="text-xs">Cargando reporte de productos vendidos...</p>
+                  </div>
+                ) : filteredAccountingProducts.length === 0 ? (
+                  <div className="py-12 text-center">
+                    <Package className="w-12 h-12 text-slate-300 mx-auto mb-2" />
+                    <h4 className="text-sm font-bold text-slate-700">No hay productos vendidos en este período</h4>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 mt-2">
+                    {filteredAccountingProducts.map((p, idx) => (
+                      <div
+                        key={`${p.productId || idx}-${p.productName}`}
+                        className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-2xl transition-all"
+                      >
+                        {/* Foto 1:1 Cuadrada Centrada y Nombres */}
+                        <div className="flex items-center gap-3 w-full sm:w-auto">
+                          <div className="w-14 h-14 sm:w-16 sm:h-16 aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center shadow-inner">
+                            <img
+                              src={p.imageUrl || PRESET_IMAGES[0].url}
+                              alt={p.productName}
+                              className="w-full h-full object-cover object-center"
+                              onError={handleImageError}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md uppercase">
+                                {p.category}
+                              </span>
+                              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">
+                                {p.totalQuantity} {p.totalQuantity === 1 ? 'unidad' : 'unidades'}
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-black text-slate-800 truncate mt-0.5">
+                              {p.productName}
+                            </h4>
+                            <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
+                              P. Unit: ${p.unitPriceUsd.toFixed(2)} / {p.unitPriceBs.toLocaleString('es-VE')} Bs
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Total Recaudado por Producto ($ y Bs) */}
+                        <div className="flex items-center justify-between w-full sm:w-auto gap-4 pl-16 sm:pl-0">
+                          <div className="text-left sm:text-right">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase block leading-none">
+                              Subtotal Recaudado
+                            </span>
+                            <div className="text-base sm:text-lg font-black text-emerald-600 font-mono mt-0.5">
+                              ${p.totalUsd.toFixed(2)}
+                            </div>
+                            <div className="text-xs font-bold text-slate-500 font-mono">
+                              Bs. {p.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
-
-          {/* Historial de Ventas Recientes en el Período */}
-          {accountingData?.recentSales && accountingData.recentSales.length > 0 && (
-            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-              <h3 className="text-base font-black text-slate-800 mb-3 flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-emerald-600" />
-                <span>Tickets de Venta Recientes ({accountingData.recentSales.length})</span>
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                {accountingData.recentSales.map(sale => {
-                  const saleDate = new Date(sale.created_at);
-                  const timeFormatted = saleDate.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
-                  return (
-                    <div key={sale.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
-                      <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                        <span className="font-mono font-black text-slate-800">{sale.sale_number}</span>
-                        <span className="text-[10px] text-slate-400 font-bold">{timeFormatted}</span>
-                      </div>
-                      <div className="mt-2 flex items-baseline justify-between">
-                        <span className="text-[11px] text-slate-500 font-bold">{sale.items_count} items</span>
-                        <div className="text-right">
-                          <span className="font-mono font-black text-emerald-600 text-sm block">
-                            ${parseFloat(sale.total_usd).toFixed(2)}
-                          </span>
-                          <span className="font-mono text-[10px] text-slate-400 block">
-                            Bs. {parseFloat(sale.total_bs).toLocaleString('es-VE')}
-                          </span>
-                        </div>
-                      </div>
-                      {sale.payments && Array.isArray(sale.payments) && sale.payments.length > 0 && (
-                        <div className="mt-1.5 pt-1.5 border-t border-slate-200/60 flex items-center gap-1 flex-wrap">
-                          {sale.payments.map((pay, i) => (
-                            <span key={i} className="text-[9px] bg-white text-slate-600 px-1.5 py-0.5 rounded border border-slate-200 font-medium">
-                              {pay.method}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           {/* Historial de Cierres Diarios Oficiales */}
           {showClosingsHistory && (
@@ -5690,7 +5999,258 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
-      {/* 11. MODAL DE CIERRE OFICIAL DE CAJA (FIN DE JORNADA)         */}
+      {/* 10.5 MODAL DE EDICIÓN / CORRECCIÓN DE VENTA (PIN 2200)      */}
+      {/* ============================================================ */}
+      {showEditSaleModal && saleToEdit && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
+          <div className="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-5 py-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-500/20 rounded-xl text-indigo-400 border border-indigo-500/30">
+                  <Edit className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-black text-white leading-tight flex items-center gap-2">
+                    <span>Corregir Venta</span>
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-indigo-500/30 text-indigo-300 font-mono font-bold">
+                      #{saleToEdit.sale_number || `V-${saleToEdit.id}`}
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-300 font-medium">
+                    Ajusta productos, cantidades o anula el ticket si fue un error
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditSaleModal(false);
+                  setSaleToEdit(null);
+                }}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              {/* Meta info de la venta */}
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Clock className="w-4 h-4 text-indigo-500" />
+                  <span className="font-semibold">
+                    {new Date(saleToEdit.created_at).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span>{new Date(saleToEdit.created_at).toLocaleDateString('es-VE')}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Pago original:</span>
+                  <span className="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+                    {saleToEdit.payment_method || 'Efectivo'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Lista de productos editables */}
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
+                  Productos en la Venta ({editSaleItems.length})
+                </label>
+                
+                {editSaleItems.length === 0 ? (
+                  <div className="p-6 text-center bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-bold">
+                    No quedan productos en este ticket. Si deseas descartar la venta, haz clic en "Anular Venta Completa".
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                    {editSaleItems.map((item, idx) => {
+                      const itemSubtotal = (item.quantity || 0) * (item.unit_price_usd || 0);
+                      const itemSubtotalBs = itemSubtotal * (effectiveRate || bcvRate || 1);
+                      return (
+                        <div
+                          key={idx}
+                          className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-sm hover:border-indigo-300 transition-all"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            {item.image_url ? (
+                              <img
+                                src={item.image_url}
+                                alt={item.product_name}
+                                className="w-10 h-10 object-cover rounded-xl border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-100">
+                                <Package className="w-5 h-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900 truncate">
+                                {item.product_name}
+                              </p>
+                              <p className="text-[11px] text-slate-500 font-mono">
+                                ${parseFloat(item.unit_price_usd).toFixed(2)} c/u
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Controles de Cantidad */}
+                          <div className="flex items-center gap-1.5 shrink-0 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateEditItemQty(idx, -1)}
+                              disabled={item.quantity <= 1}
+                              className="w-7 h-7 flex items-center justify-center bg-white rounded-lg text-slate-700 hover:bg-slate-200 disabled:opacity-40 font-black text-sm transition-all"
+                            >
+                              -
+                            </button>
+                            <span className="w-7 text-center font-mono font-black text-xs text-slate-900">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateEditItemQty(idx, 1)}
+                              className="w-7 h-7 flex items-center justify-center bg-indigo-600 rounded-lg text-white hover:bg-indigo-500 font-black text-sm transition-all shadow-sm"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          {/* Subtotal & Quitar */}
+                          <div className="text-right shrink-0 min-w-[70px]">
+                            <p className="text-xs font-black text-slate-900 font-mono">
+                              ${itemSubtotal.toFixed(2)}
+                            </p>
+                            <p className="text-[10px] text-slate-500 font-mono">
+                              Bs {itemSubtotalBs.toFixed(2)}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveEditItem(idx)}
+                            className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-all"
+                            title="Quitar producto de la venta"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Vueltos y Totales Recalculados */}
+              {(() => {
+                const totalUsd = editSaleItems.reduce((acc, it) => acc + ((it.quantity || 0) * (it.unit_price_usd || 0)), 0);
+                const totalBs = totalUsd * (effectiveRate || bcvRate || 1);
+                return (
+                  <div className="space-y-3 pt-2 border-t border-slate-200">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                          Vuelto en $ USD
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={editSaleVueltoUsd}
+                          onChange={(e) => setEditSaleVueltoUsd(parseFloat(e.target.value) || 0)}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                          Vuelto en Bs.
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={editSaleVueltoBs}
+                          onChange={(e) => setEditSaleVueltoBs(parseFloat(e.target.value) || 0)}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-emerald-800 block">Total Nuevo de la Venta:</span>
+                        <span className="text-[10px] text-emerald-600 font-medium">Tasa: Bs {parseFloat(effectiveRate || bcvRate || 1).toFixed(2)}/$</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-base font-black text-emerald-950 font-mono block">
+                          ${totalUsd.toFixed(2)}
+                        </span>
+                        <span className="text-xs font-bold text-emerald-700 font-mono">
+                          Bs {totalBs.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <p className="text-[11px] text-slate-500 bg-amber-50/80 border border-amber-200 text-amber-800 rounded-xl p-2.5 leading-relaxed">
+                ℹ️ Al guardar cambios, el inventario devolverá o restará automáticamente las unidades correspondientes a cada producto modificado.
+              </p>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleDeleteSale(saleToEdit.id)}
+                disabled={deletingSale || savingSaleEdit}
+                className="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center gap-1.5 transition-all disabled:opacity-50"
+              >
+                {deletingSale ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>Anular Venta Completa</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditSaleModal(false);
+                    setSaleToEdit(null);
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs transition-all"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSaleEdit}
+                  disabled={savingSaleEdit || deletingSale || editSaleItems.length === 0}
+                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-indigo-600/20 transition-all disabled:opacity-50"
+                >
+                  {savingSaleEdit ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Guardando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Guardar Corrección</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* ============================================================ */}
       {showClosingModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">

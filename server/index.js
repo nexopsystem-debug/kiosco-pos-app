@@ -859,6 +859,15 @@ app.post('/api/sales', async (req, res) => {
       return res.status(400).json({ success: false, error: 'El carrito no tiene productos' });
     }
 
+    // Prevención de duplicados por reintento o sincronización de cola offline
+    if (req.body.sale_number) {
+      const existing = await client.query('SELECT id, sale_number, total_usd, total_bs FROM sales WHERE sale_number = $1', [req.body.sale_number]);
+      if (existing.rows.length) {
+        await client.query('ROLLBACK');
+        return res.json({ success: true, message: 'Venta ya sincronizada previamente', sale: existing.rows[0] });
+      }
+    }
+
     const rate = await getExchangeRate();
     let totalUsd = 0;
     let itemsCount = 0;
@@ -981,22 +990,275 @@ app.post('/api/sales', async (req, res) => {
   }
 });
 
-// Listar últimas ventas
+// Listar últimas ventas con detalle completo de productos y pagos
 app.get('/api/sales', async (req, res) => {
   try {
     const result = await db.query(
       `SELECT s.id, s.sale_number, s.total_usd, s.total_bs, s.items_count, s.created_at,
               COALESCE(s.vuelto_usd, 0) as vuelto_usd, COALESCE(s.vuelto_bs, 0) as vuelto_bs,
-              COALESCE(json_agg(json_build_object('method', p.payment_method, 'usd', p.amount_usd, 'bs', p.amount_bs)) FILTER (WHERE p.id IS NOT NULL), '[]') as payments
+              (
+                SELECT COALESCE(json_agg(
+                  json_build_object(
+                    'id', i.id,
+                    'product_id', i.product_id,
+                    'product_name', i.product_name,
+                    'quantity', i.quantity,
+                    'unit_price_usd', i.unit_price_usd,
+                    'subtotal_usd', i.subtotal_usd,
+                    'image_url', COALESCE(pr.image_url, '')
+                  )
+                ), '[]')
+                FROM sale_items i
+                LEFT JOIN products pr ON i.product_id = pr.id
+                WHERE i.sale_id = s.id
+              ) as items,
+              (
+                SELECT COALESCE(json_agg(
+                  json_build_object('method', p.payment_method, 'usd', p.amount_usd, 'bs', p.amount_bs, 'reference', p.reference)
+                ), '[]')
+                FROM sale_payments p
+                WHERE p.sale_id = s.id
+              ) as payments
        FROM sales s
-       LEFT JOIN sale_payments p ON s.id = p.sale_id
-       GROUP BY s.id
        ORDER BY s.created_at DESC
-       LIMIT 50`
+       LIMIT 100`
     );
     res.json({ success: true, sales: result.rows });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Modificar / Corregir venta existente (Requiere PIN admin 2200)
+app.put('/api/sales/:id', async (req, res) => {
+  const { id } = req.params;
+  const { pin, items, payments, vuelto_usd, vuelto_bs } = req.body;
+
+  if (String(pin).trim() !== '2200') {
+    return res.status(401).json({ success: false, error: 'Contraseña de administrador inválida (PIN 2200 requerido)' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Obtener datos actuales de la venta
+    const saleCheck = await client.query('SELECT * FROM sales WHERE id = $1 FOR UPDATE', [id]);
+    if (!saleCheck.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Venta no encontrada' });
+    }
+    const currentSale = saleCheck.rows[0];
+    const rate = currentSale.exchange_rate || await getExchangeRate();
+
+    // 2. Devolver stock de los items originales al inventario
+    const oldItemsRes = await client.query('SELECT product_id, quantity FROM sale_items WHERE sale_id = $1', [id]);
+    for (const oldIt of oldItemsRes.rows) {
+      if (oldIt.product_id) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1 WHERE id = $2',
+          [parseInt(oldIt.quantity, 10), oldIt.product_id]
+        );
+      }
+    }
+
+    if (!items || !items.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, error: 'La venta debe contener al menos 1 producto. Si deseas cancelarla, usa la opción Anular Venta.' });
+    }
+
+    // 3. Borrar items previos y registrar los nuevos, descontando el nuevo stock
+    await client.query('DELETE FROM sale_items WHERE sale_id = $1', [id]);
+
+    let totalUsd = 0;
+    let itemsCount = 0;
+
+    for (const item of items) {
+      const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+      const price = parseFloat(item.unit_price_usd || item.price_usd) || 0;
+      const subtotal = parseFloat((price * qty).toFixed(2));
+      totalUsd += subtotal;
+      itemsCount += qty;
+
+      const pId = item.product_id ? parseInt(item.product_id, 10) : null;
+      if (pId && pId > 0) {
+        // Descontar inventario
+        await client.query(
+          'UPDATE products SET stock = GREATEST(0, stock - $1) WHERE id = $2',
+          [qty, pId]
+        );
+
+        await client.query(
+          `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [id, pId, item.product_name || item.name || 'Producto', qty, price, subtotal]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_usd, subtotal_usd)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [id, null, item.product_name || item.name || 'Servicio', qty, price, subtotal]
+        );
+      }
+    }
+
+    const totalBs = parseFloat((totalUsd * rate).toFixed(2));
+
+    // 4. Actualizar pagos
+    if (payments && payments.length > 0) {
+      await client.query('DELETE FROM sale_payments WHERE sale_id = $1', [id]);
+      for (const p of payments) {
+        await client.query(
+          `INSERT INTO sale_payments (sale_id, payment_method, amount_usd, amount_bs, reference)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, p.method || p.payment_method || 'Efectivo', parseFloat(p.usd || p.amount_usd || 0), parseFloat(p.bs || p.amount_bs || 0), p.reference || '']
+        );
+      }
+    } else {
+      // Si no se pasaron pagos explícitos, actualizar el monto en el pago existente si es único
+      const currentPays = await client.query('SELECT * FROM sale_payments WHERE sale_id = $1', [id]);
+      if (currentPays.rows.length === 1) {
+        await client.query(
+          'UPDATE sale_payments SET amount_usd = $1, amount_bs = $2 WHERE id = $3',
+          [parseFloat(totalUsd.toFixed(2)), totalBs, currentPays.rows[0].id]
+        );
+      }
+    }
+
+    // 5. Actualizar la venta
+    const finalVueltoUsd = vuelto_usd !== undefined ? parseFloat(vuelto_usd) : parseFloat(currentSale.vuelto_usd || 0);
+    const finalVueltoBs = vuelto_bs !== undefined ? parseFloat(vuelto_bs) : parseFloat(currentSale.vuelto_bs || 0);
+
+    const updSale = await client.query(
+      `UPDATE sales
+       SET total_usd = $1, total_bs = $2, items_count = $3, vuelto_usd = $4, vuelto_bs = $5
+       WHERE id = $6
+       RETURNING *`,
+      [parseFloat(totalUsd.toFixed(2)), totalBs, itemsCount, finalVueltoUsd, finalVueltoBs, id]
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Venta actualizada y stock sincronizado correctamente', sale: updSale.rows[0] });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// Anular / Eliminar venta (Requiere PIN admin 2200) y restaurar stock
+app.delete('/api/sales/:id', async (req, res) => {
+  const { id } = req.params;
+  const pin = req.body?.pin || req.query?.pin;
+
+  if (String(pin).trim() !== '2200') {
+    return res.status(401).json({ success: false, error: 'Contraseña de administrador inválida (PIN 2200 requerido)' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Verificar si existe la venta
+    const saleCheck = await client.query('SELECT * FROM sales WHERE id = $1 FOR UPDATE', [id]);
+    if (!saleCheck.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Venta no encontrada' });
+    }
+
+    // 2. Restaurar stock de cada producto en el inventario
+    const itemsRes = await client.query('SELECT product_id, quantity FROM sale_items WHERE sale_id = $1', [id]);
+    for (const it of itemsRes.rows) {
+      if (it.product_id) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1 WHERE id = $2',
+          [parseInt(it.quantity, 10), it.product_id]
+        );
+      }
+    }
+
+    // 3. Eliminar registros asociados
+    await client.query('DELETE FROM sale_items WHERE sale_id = $1', [id]);
+    await client.query('DELETE FROM sale_payments WHERE sale_id = $1', [id]);
+    await client.query('DELETE FROM sales WHERE id = $1', [id]);
+
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Venta anulada y stock devuelto al inventario exitosamente' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// Limpieza de duplicados instantáneos de sincronización (Requiere PIN 2200)
+app.post('/api/sales/clean-duplicates', async (req, res) => {
+  const { pin } = req.body;
+  if (String(pin).trim() !== '2200') {
+    return res.status(401).json({ success: false, error: 'Contraseña de administrador inválida (PIN 2200 requerido)' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Buscar ventas creadas hoy agrupadas por fecha cercana (<= 2 segundos) y total idéntico
+    const allToday = await client.query(`
+      SELECT s.id, s.sale_number, s.total_usd, s.created_at,
+             (
+               SELECT json_agg(json_build_object('p_id', product_id, 'qty', quantity) ORDER BY product_id)
+               FROM sale_items WHERE sale_id = s.id
+             ) as items_fingerprint
+      FROM sales s
+      WHERE s.created_at >= CURRENT_DATE
+      ORDER BY s.created_at ASC, s.id ASC
+    `);
+
+    const duplicatesToRemove = [];
+    const seen = [];
+
+    for (const sale of allToday.rows) {
+      const saleTime = new Date(sale.created_at).getTime();
+      const fp = JSON.stringify(sale.items_fingerprint || []);
+      const tot = parseFloat(sale.total_usd);
+
+      // Chequear si existe un registro previo con mismo total, mismos items y con diferencia de menos de 4 segundos
+      const match = seen.find(s => {
+        const diff = Math.abs(saleTime - s.time);
+        return diff <= 4000 && s.total === tot && s.fp === fp;
+      });
+
+      if (match) {
+        duplicatesToRemove.push(sale.id);
+      } else {
+        seen.push({ id: sale.id, time: saleTime, total: tot, fp });
+      }
+    }
+
+    let removedCount = 0;
+    for (const dupId of duplicatesToRemove) {
+      // Devolver stock
+      const itemsRes = await client.query('SELECT product_id, quantity FROM sale_items WHERE sale_id = $1', [dupId]);
+      for (const it of itemsRes.rows) {
+        if (it.product_id) {
+          await client.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [parseInt(it.quantity, 10), it.product_id]);
+        }
+      }
+      await client.query('DELETE FROM sale_items WHERE sale_id = $1', [dupId]);
+      await client.query('DELETE FROM sale_payments WHERE sale_id = $1', [dupId]);
+      await client.query('DELETE FROM sales WHERE id = $1', [dupId]);
+      removedCount++;
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, removedCount, message: `Se limpiaron ${removedCount} ventas duplicadas y se restauró su inventario correctamente.` });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
   }
 });
 
@@ -1507,16 +1769,33 @@ app.get('/api/reports/accounting', async (req, res) => {
       [startTime, endTime]
     );
 
-    // 4. Últimas ventas del período
+    // 4. Ventas del período ordenadas cronológicamente con desglose de productos y pagos
     const recentSalesRes = await db.query(
       `SELECT s.id, s.sale_number, s.total_usd, s.total_bs, s.items_count, s.created_at,
-              COALESCE(json_agg(DISTINCT jsonb_build_object('method', p.payment_method, 'usd', p.amount_usd, 'bs', p.amount_bs)) FILTER (WHERE p.id IS NOT NULL), '[]') as payments
+              COALESCE(s.vuelto_usd, 0) as vuelto_usd, COALESCE(s.vuelto_bs, 0) as vuelto_bs,
+              (
+                SELECT COALESCE(json_agg(
+                  json_build_object(
+                    'id', i.id,
+                    'product_id', i.product_id,
+                    'product_name', i.product_name,
+                    'quantity', i.quantity,
+                    'unit_price_usd', i.unit_price_usd,
+                    'subtotal_usd', i.subtotal_usd,
+                    'image_url', COALESCE(pr.image_url, '')
+                  )
+                ), '[]')
+                FROM sale_items i
+                LEFT JOIN products pr ON i.product_id = pr.id
+                WHERE i.sale_id = s.id
+              ) as items,
+              COALESCE(json_agg(DISTINCT jsonb_build_object('method', p.payment_method, 'usd', p.amount_usd, 'bs', p.amount_bs, 'reference', p.reference)) FILTER (WHERE p.id IS NOT NULL), '[]') as payments
        FROM sales s
        LEFT JOIN sale_payments p ON s.id = p.sale_id
        WHERE s.created_at >= $1::timestamptz AND s.created_at <= $2::timestamptz
        GROUP BY s.id
        ORDER BY s.created_at DESC
-       LIMIT 30`,
+       LIMIT 100`,
       [startTime, endTime]
     );
 
