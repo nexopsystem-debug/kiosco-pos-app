@@ -310,7 +310,7 @@
     "name": "Gatorade",
     "category": "Bebidas",
     "price_usd": 2.5,
-    "stock": 4,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795580132027.jpg",
     "is_active": true
   },
