@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ShoppingCart,
   Calculator,
@@ -666,6 +666,7 @@ export default function App() {
   const [pinError, setPinError] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
   const [pendingAdminAction, setPendingAdminAction] = useState(null);
+  const pendingAdminCallbackRef = useRef(null);
 
   // Estados de Pago
   const [paymentMethods, setPaymentMethods] = useState({
@@ -1828,7 +1829,12 @@ export default function App() {
         setShowPinModal(false);
         setPinInput('');
 
-        if (pendingAdminAction === 'inventory') {
+        const cb = pendingAdminCallbackRef.current;
+        pendingAdminCallbackRef.current = null;
+
+        if (typeof cb === 'function') {
+          cb();
+        } else if (pendingAdminAction === 'inventory') {
           setActiveTab('inventory');
         } else if (pendingAdminAction === 'add_product') {
           handleOpenAddProduct();
@@ -1847,7 +1853,22 @@ export default function App() {
         sessionStorage.setItem('kiosco_admin_unlocked', 'true');
         setShowPinModal(false);
         setPinInput('');
-        if (pendingAdminAction === 'inventory') setActiveTab('inventory');
+
+        const cb = pendingAdminCallbackRef.current;
+        pendingAdminCallbackRef.current = null;
+
+        if (typeof cb === 'function') {
+          cb();
+        } else if (pendingAdminAction === 'inventory') {
+          setActiveTab('inventory');
+        } else if (pendingAdminAction === 'add_product') {
+          handleOpenAddProduct();
+        } else if (pendingAdminAction === 'category') {
+          setShowCategoryModal(true);
+        } else if (typeof pendingAdminAction === 'function') {
+          pendingAdminAction();
+        }
+        setPendingAdminAction(null);
       } else {
         setPinError('Clave incorrecta');
       }
@@ -1859,7 +1880,8 @@ export default function App() {
   const requestAdminPin = (callback) => {
     setPinInput('');
     setPinError('');
-    setPendingAdminAction(() => callback);
+    pendingAdminCallbackRef.current = callback;
+    setPendingAdminAction('custom_callback');
     setShowPinModal(true);
   };
 
@@ -1869,9 +1891,9 @@ export default function App() {
     setActiveTab('pos');
   };
 
-  // Abrir modal de edición de venta solicitando PIN 2200 de admin
+  // Abrir modal de edición de venta solicitando PIN 2200 de admin si no está desbloqueado
   const handleStartEditSale = (sale) => {
-    requestAdminPin(() => {
+    const openEditor = () => {
       setSaleToEdit(sale);
       setEditSaleItems(
         (sale.items || []).map(it => ({
@@ -1887,7 +1909,30 @@ export default function App() {
       setEditSaleVueltoUsd(parseFloat(sale.vuelto_usd) || 0);
       setEditSaleVueltoBs(parseFloat(sale.vuelto_bs) || 0);
       setShowEditSaleModal(true);
-    });
+    };
+
+    if (isAdminUnlocked) {
+      openEditor();
+    } else {
+      requestAdminPin(openEditor);
+    }
+  };
+
+  // Botón directo para eliminar una venta con confirmación y PIN 2200 de admin
+  const handleStartDeleteSale = (sale) => {
+    const doDelete = async () => {
+      const confirmMsg = `⚠️ ¿Estás seguro de ELIMINAR la venta #${sale.sale_number || sale.id} de $${parseFloat(sale.total_usd || 0).toFixed(2)}?\n\nEsta acción borrará el registro y devolverá todo el stock de sus productos al inventario.`;
+      if (!window.confirm(confirmMsg)) {
+        return;
+      }
+      await handleDeleteSale(sale.id, false);
+    };
+
+    if (isAdminUnlocked) {
+      doDelete();
+    } else {
+      requestAdminPin(doDelete);
+    }
   };
 
   // Modificar cantidad de un producto en la venta en edición
@@ -1950,12 +1995,14 @@ export default function App() {
   };
 
   // Anular y eliminar la venta completa devolviendo el stock con PIN 2200
-  const handleDeleteSale = async (saleId) => {
+  const handleDeleteSale = async (saleId, requireConfirm = true) => {
     const targetId = saleId || saleToEdit?.id;
     if (!targetId) return;
 
-    if (!window.confirm('⚠️ ¿Estás seguro de ANULAR y ELIMINAR esta venta?\n\nEl registro se borrará y todo el stock de sus productos será devuelto inmediatamente al inventario.')) {
-      return;
+    if (requireConfirm) {
+      if (!window.confirm('⚠️ ¿Estás seguro de ANULAR y ELIMINAR esta venta?\n\nEl registro se borrará y todo el stock de sus productos será devuelto inmediatamente al inventario.')) {
+        return;
+      }
     }
 
     try {
@@ -1967,7 +2014,7 @@ export default function App() {
       });
       const data = await res.json();
       if (data.success) {
-        showToast('✅ ¡Venta anulada y unidades devueltas al inventario!');
+        showToast('✅ ¡Venta eliminada y unidades devueltas al inventario!');
         setShowEditSaleModal(false);
         setSaleToEdit(null);
         loadAccountingReport(accountingPeriod, accountingCustomDate);
@@ -3857,15 +3904,27 @@ export default function App() {
                                 </span>
                               </div>
 
-                              {/* Botón de Editar Venta (Pide PIN 2200) */}
-                              <button
-                                onClick={() => handleStartEditSale(sale)}
-                                className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95"
-                                title="Editar cantidades, corregir productos o anular venta (PIN 2200)"
-                              >
-                                <Edit className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Editar Venta</span>
-                              </button>
+                              {/* Botones de Acción: Editar y Eliminar (con Clave 2200) */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditSale(sale)}
+                                  className="px-2.5 py-1.5 bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-300 hover:border-amber-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95"
+                                  title="Editar cantidades o corregir productos de este ticket (PIN 2200)"
+                                >
+                                  <Edit className="w-3.5 h-3.5 text-amber-600" />
+                                  <span>Editar</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartDeleteSale(sale)}
+                                  className="px-2.5 py-1.5 bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95"
+                                  title="Eliminar ticket duplicado o erróneo y devolver stock al inventario (PIN 2200)"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                                  <span>Eliminar</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
 
@@ -6068,7 +6127,7 @@ export default function App() {
                   <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                     {editSaleItems.map((item, idx) => {
                       const itemSubtotal = (item.quantity || 0) * (item.unit_price_usd || 0);
-                      const itemSubtotalBs = itemSubtotal * (effectiveRate || bcvRate || 1);
+                      const itemSubtotalBs = itemSubtotal * (exchangeRate || bcvRate || 1);
                       return (
                         <div
                           key={idx}
@@ -6146,7 +6205,8 @@ export default function App() {
               {/* Vueltos y Totales Recalculados */}
               {(() => {
                 const totalUsd = editSaleItems.reduce((acc, it) => acc + ((it.quantity || 0) * (it.unit_price_usd || 0)), 0);
-                const totalBs = totalUsd * (effectiveRate || bcvRate || 1);
+                const currentExchangeRate = exchangeRate || bcvRate || 1;
+                const totalBs = totalUsd * currentExchangeRate;
                 return (
                   <div className="space-y-3 pt-2 border-t border-slate-200">
                     <div className="grid grid-cols-2 gap-2">
@@ -6181,7 +6241,7 @@ export default function App() {
                     <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
                       <div>
                         <span className="text-xs font-bold text-emerald-800 block">Total Nuevo de la Venta:</span>
-                        <span className="text-[10px] text-emerald-600 font-medium">Tasa: Bs {parseFloat(effectiveRate || bcvRate || 1).toFixed(2)}/$</span>
+                        <span className="text-[10px] text-emerald-600 font-medium">Tasa: Bs {parseFloat(currentExchangeRate).toFixed(2)}/$</span>
                       </div>
                       <div className="text-right">
                         <span className="text-base font-black text-emerald-950 font-mono block">
