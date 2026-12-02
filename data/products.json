@@ -226,10 +226,10 @@
   },
   {
     "id": 37,
-    "name": "Tocinetikas Original",
+    "name": "Tocinetikas Original Pequeña",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 6,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_2e579-1795579525179.jpg",
     "is_active": true
   },
