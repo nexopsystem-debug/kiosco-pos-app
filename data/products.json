@@ -988,5 +988,14 @@
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413632-1796171208304.jpg",
     "is_active": true
+  },
+  {
+    "id": 122,
+    "name": "AniPop",
+    "category": "Caramelos",
+    "price_usd": 0.5,
+    "stock": 10,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413634-1796171601812.jpg",
+    "is_active": true
   }
 ]
