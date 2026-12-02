@@ -138,7 +138,7 @@
     "id": 27,
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
-    "price_usd": 2.2,
+    "price_usd": 2.3,
     "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
