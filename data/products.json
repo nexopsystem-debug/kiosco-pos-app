@@ -3,7 +3,7 @@
     "id": 1,
     "name": "Pepsi 2L",
     "category": "Bebidas",
-    "price_usd": 2,
+    "price_usd": 2.2,
     "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579809089.jpg",
     "is_active": true
@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.8,
-    "stock": 16,
+    "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.2,
-    "stock": 14,
+    "stock": 13,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
@@ -166,7 +166,7 @@
     "name": "Doritos Pequeño",
     "category": "Snacks",
     "price_usd": 1.4,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/doritos_bag_on_podium_82a9e5fc-1795579204947.jpg",
     "is_active": true
   },
@@ -238,7 +238,7 @@
     "name": "TOM Ajo Mediano",
     "category": "Snacks",
     "price_usd": 1.8,
-    "stock": 10,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579564207.jpg",
     "is_active": true
   },
@@ -247,7 +247,7 @@
     "name": "TOM Ajo Pequeño",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579593156.jpg",
     "is_active": true
   },
@@ -427,7 +427,7 @@
     "name": "Susy",
     "category": "Galletas",
     "price_usd": 1.1,
-    "stock": 5,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_5e0d6-1795582031642.jpg",
     "is_active": true
   },
@@ -436,7 +436,7 @@
     "name": "Cocosette",
     "category": "Galletas",
     "price_usd": 1.1,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582061399.jpg",
     "is_active": true
   },
@@ -481,7 +481,7 @@
     "name": "Freegells Vita C",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c9157-1795582263800.jpg",
     "is_active": true
   },
@@ -625,7 +625,7 @@
     "name": "Maxcoco",
     "category": "Galletas",
     "price_usd": 0.8,
-    "stock": 10,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412677-1796083004763.jpg",
     "is_active": true
   },
@@ -733,7 +733,7 @@
     "name": "Chimo Apureño Azul",
     "category": "Cigarros",
     "price_usd": 0.9,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961973-jpg_d2a537a8-1796092250799.jpg",
     "is_active": true
   },
@@ -1156,7 +1156,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   }
