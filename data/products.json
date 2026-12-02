@@ -858,7 +858,7 @@
     "id": 107,
     "name": "Chocolate CriCri",
     "category": "Chocolates",
-    "price_usd": 1.2,
+    "price_usd": 1.8,
     "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b2162437-1796095044145.jpg",
     "is_active": true
