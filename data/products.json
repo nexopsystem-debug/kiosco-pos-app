@@ -174,8 +174,8 @@
     "id": 31,
     "name": "Doritos Dinamita",
     "category": "Snacks",
-    "price_usd": 1.5,
-    "stock": 12,
+    "price_usd": 1.4,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_podium_1cb2aa74-1795579239102.jpg",
     "is_active": true
   },
