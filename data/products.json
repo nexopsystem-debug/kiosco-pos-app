@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 16,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -805,7 +805,7 @@
     "name": "Caramelos de Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 50,
+    "stock": 49,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
     "is_active": true
   },
@@ -904,7 +904,7 @@
     "name": "HALLS Negro",
     "category": "Caramelos",
     "price_usd": 1.1,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b12430d2-1796095623194.jpg",
     "is_active": true
   },
@@ -1138,8 +1138,17 @@
     "name": "Palmeritas",
     "category": "Galletas",
     "price_usd": 0.4,
-    "stock": 11,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414051-1796227559155.jpg",
+    "is_active": true
+  },
+  {
+    "id": 139,
+    "name": "Galletas María Paquete",
+    "category": "Galletas",
+    "price_usd": 1.5,
+    "stock": 4,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414067-1796228515727.jpg",
     "is_active": true
   }
 ]
