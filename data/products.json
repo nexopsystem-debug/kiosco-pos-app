@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 20,
+    "stock": 16,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -958,7 +958,7 @@
     "name": "Café Pequeño",
     "category": "Bebidas",
     "price_usd": 0.4,
-    "stock": 100,
+    "stock": 98,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413614-1796170337867.jpg",
     "is_active": true
   },
@@ -1003,7 +1003,7 @@
     "name": "Pega Loca",
     "category": "Varios",
     "price_usd": 1,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413638-1796172310305.jpg",
     "is_active": true
   },
@@ -1093,7 +1093,7 @@
     "name": "Yesquero Soplete",
     "category": "Varios",
     "price_usd": 1.1,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413916-1796218948962.jpg",
     "is_active": true
   },
@@ -1122,6 +1122,15 @@
     "price_usd": 3,
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413917-1796219066913.jpg",
+    "is_active": true
+  },
+  {
+    "id": 137,
+    "name": "Ruffles Pequeña",
+    "category": "Snacks",
+    "price_usd": 1.5,
+    "stock": 7,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413657-1796226936371.jpg",
     "is_active": true
   }
 ]
