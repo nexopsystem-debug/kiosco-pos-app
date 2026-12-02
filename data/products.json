@@ -1078,5 +1078,14 @@
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413874-1796217734027.jpg",
     "is_active": true
+  },
+  {
+    "id": 132,
+    "name": "Chocolate Dandy",
+    "category": "Snacks",
+    "price_usd": 0.6,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413873-1796217909682.jpg",
+    "is_active": true
   }
 ]
