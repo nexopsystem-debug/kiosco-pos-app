@@ -1069,5 +1069,14 @@
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413867-1796217397646.jpg",
     "is_active": true
+  },
+  {
+    "id": 131,
+    "name": "Oreo",
+    "category": "Galletas",
+    "price_usd": 0.7,
+    "stock": 10,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413874-1796217734027.jpg",
+    "is_active": true
   }
 ]
