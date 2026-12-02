@@ -970,5 +970,14 @@
     "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413623-1796170939584.jpg",
     "is_active": true
+  },
+  {
+    "id": 120,
+    "name": "Torta ponqué",
+    "category": "Ponqués",
+    "price_usd": 1.5,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413624-1796170967008.jpg",
+    "is_active": true
   }
 ]
