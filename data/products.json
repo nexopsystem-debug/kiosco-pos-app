@@ -823,7 +823,7 @@
     "name": "Caramelos Chao Mora Azul",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 20,
+    "stock": 50,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_347443-1796093523414.jpg",
     "is_active": true
   },
