@@ -1042,5 +1042,14 @@
     "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413664-1796173682875.jpg",
     "is_active": true
+  },
+  {
+    "id": 128,
+    "name": "Caramelos Mini Bum",
+    "category": "Caramelos",
+    "price_usd": 0.1,
+    "stock": 100,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_scattered_on_podium_32-1796182899270.jpg",
+    "is_active": true
   }
 ]
