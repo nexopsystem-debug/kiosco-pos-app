@@ -961,5 +961,14 @@
     "stock": 100,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413614-1796170337867.jpg",
     "is_active": true
+  },
+  {
+    "id": 119,
+    "name": "Panque",
+    "category": "Ponqués",
+    "price_usd": 1.5,
+    "stock": 6,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413623-1796170939584.jpg",
+    "is_active": true
   }
 ]
