@@ -1781,9 +1781,9 @@ export default function App() {
       const data = await res.json();
       if (data.success) {
         setTelegramStatus(
-          data.webhookSent
-            ? ' ¡Reporte enviado exitosamente a Telegram!'
-            : ' Reporte procesado en sistema (Webhook listo).'
+          (data.telegramSent || data.webhookSent)
+            ? '✅ ¡Reporte enviado exitosamente a Telegram (ambos Chat IDs)!'
+            : '✅ Reporte procesado en sistema.'
         );
       }
     } catch (err) {

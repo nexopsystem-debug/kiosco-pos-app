@@ -789,11 +789,57 @@ app.get('/api/uploads/recent', async (req, res) => {
 // 3. ENDPOINTS DE VENTAS (POS)
 // ==========================================
 
+// Función centralizada para enviar notificaciones simultáneas a todos los destinatarios de Telegram
+async function sendTelegramMessage(text, options = {}) {
+  const token = process.env.TELEGRAM_BOT_TOKEN || '9165377394:AAH59wqZeB1AeKUQJzxJcXd2L0DJFk808mw';
+
+  // Configuración de múltiples destinatarios (Chat IDs)
+  // Soporta variables de entorno TELEGRAM_CHAT_IDS o TELEGRAM_CHAT_ID (separados por coma)
+  // Destinatarios oficiales predeterminados: 7827395871 y 9048550543
+  const defaultChats = ['7827395871', '9048550543'];
+  const rawEnv = process.env.TELEGRAM_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || '';
+  const parsedChats = rawEnv
+    ? rawEnv.split(',').map(c => c.trim()).filter(Boolean)
+    : [];
+  
+  const allChatIds = Array.from(new Set([...defaultChats, ...parsedChats]));
+
+  const results = await Promise.allSettled(
+    allChatIds.map(async (chatId) => {
+      const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: options.parse_mode || 'Markdown',
+          ...options
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(`Telegram error para chat ${chatId}: ${data.description || resp.statusText}`);
+      }
+      return { chatId, data };
+    })
+  );
+
+  let successCount = 0;
+  results.forEach((r, idx) => {
+    if (r.status === 'fulfilled') {
+      successCount++;
+      console.log(`✅ Mensaje enviado a Telegram chat ${allChatIds[idx]}`);
+    } else {
+      console.warn(`⚠️ Error enviando a Telegram chat ${allChatIds[idx]}:`, r.reason?.message || r.reason);
+    }
+  });
+
+  return successCount > 0;
+}
+
 // Función auxiliar para notificar stock bajo (<= 3 unidades) a Telegram y N8N
 async function notifyLowStock(lowStockAlerts) {
   if (!lowStockAlerts || !lowStockAlerts.length) return;
-  const token = process.env.TELEGRAM_BOT_TOKEN || '9165377394:AAH59wqZeB1AeKUQJzxJcXd2L0DJFk808mw';
-  const chatId = process.env.TELEGRAM_CHAT_ID || '7827395871';
 
   const itemsList = lowStockAlerts.map(i => {
     if (i.stock === 0) {
@@ -817,16 +863,10 @@ async function notifyLowStock(lowStockAlerts) {
   ].join('\n');
 
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'Markdown'
-      })
-    });
-    console.log('✅ Alerta de stock bajo (<= 3 unidades) enviada a Telegram');
+    const sent = await sendTelegramMessage(text);
+    if (sent) {
+      console.log('✅ Alerta de stock bajo (<= 3 unidades) enviada a los destinatarios de Telegram');
+    }
   } catch (err) {
     console.warn('⚠️ No se pudo enviar alerta de stock a Telegram:', err.message);
   }
@@ -1896,7 +1936,32 @@ app.post('/api/reports/request-telegram', async (req, res) => {
       payments: payRes.rows
     };
 
-    // Si hay webhook configurado en N8N, enviarlo
+    // Formatear y Enviar Notificación directa a Telegram (todos los chat IDs)
+    const payLines = payRes.rows.map(p => `• *${(p.payment_method || 'Otros')}:* $${parseFloat(p.sum_usd).toFixed(2)} (Bs. ${parseFloat(p.sum_bs).toLocaleString('es-VE')})`).join('\n') || '• Sin cobros registrados';
+
+    const tgReportMessage = [
+      `📊 *REPORTE DE VENTAS - ${shiftLabel.toUpperCase()}*`,
+      '━━━━━━━━━━━━━━━━━━━━━━',
+      `📅 *Fecha:* ${todayStr}`,
+      `⏰ *Hora:* ${timeStr.slice(0, 5)} (Caracas)`,
+      `🧾 *Total Ventas:* ${payload.totalSales} transacciones`,
+      '',
+      '💰 *TOTAL RECAUDADO:*',
+      `💵 *$${payload.totalUsd.toFixed(2)} USD*`,
+      `🇻🇪 *Bs. ${payload.totalBs.toLocaleString('es-VE')}*`,
+      '',
+      '💳 *DESGLOSE POR FORMA DE PAGO:*',
+      payLines
+    ].join('\n');
+
+    let tgSent = false;
+    try {
+      tgSent = await sendTelegramMessage(tgReportMessage);
+    } catch (tgErr) {
+      console.warn('⚠️ Error enviando reporte directo a Telegram:', tgErr.message);
+    }
+
+    // Si hay webhook configurado en N8N, enviarlo también
     const webhookUrl = process.env.N8N_WEBHOOK_URL;
     let webhookSent = false;
     if (webhookUrl && webhookUrl.startsWith('http')) {
@@ -1916,6 +1981,7 @@ app.post('/api/reports/request-telegram', async (req, res) => {
       success: true,
       message: 'Reporte procesado exitosamente',
       webhookSent,
+      telegramSent: tgSent,
       data: payload
     });
   } catch (err) {
@@ -2153,10 +2219,7 @@ app.post('/api/reports/daily-closing', async (req, res) => {
       ]
     );
 
-    // Formatear y Enviar Notificación a Telegram
-    const token = process.env.TELEGRAM_BOT_TOKEN || '9165377394:AAH59wqZeB1AeKUQJzxJcXd2L0DJFk808mw';
-    const chatId = process.env.TELEGRAM_CHAT_ID || '7827395871';
-
+    // Formatear y Enviar Notificación a Telegram (ambos Chat IDs configurados)
     const payLines = payments.map(p => `• *${p.method}:* $${p.sumUsd.toFixed(2)} (Bs. ${p.sumBs.toLocaleString('es-VE')}) - ${p.count} ops`).join('\n') || '• Sin ventas registradas';
 
     let diffText = '';
@@ -2191,16 +2254,7 @@ app.post('/api/reports/daily-closing', async (req, res) => {
 
     let tgSuccess = false;
     try {
-      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: tgMessage,
-          parse_mode: 'Markdown'
-        })
-      });
-      tgSuccess = true;
+      tgSuccess = await sendTelegramMessage(tgMessage);
     } catch (tgErr) {
       console.warn('⚠️ No se pudo enviar mensaje de cierre a Telegram:', tgErr.message);
     }
