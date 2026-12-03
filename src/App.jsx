@@ -1781,7 +1781,7 @@ export default function App() {
       const data = await res.json();
       if (data.success) {
         setTelegramStatus(
-          (data.telegramSent || data.webhookSent)
+          data.telegramSent
             ? '✅ ¡Reporte enviado exitosamente a Telegram (ambos Chat IDs)!'
             : '✅ Reporte procesado en sistema.'
         );
@@ -5623,7 +5623,7 @@ export default function App() {
       )}
 
       {/* ============================================================ */}
-      {/* 8. MODAL DE SOLICITAR REPORTE (CIERRES Y N8N / TELEGRAM)      */}
+      {/* 8. MODAL DE SOLICITAR REPORTE (CIERRES Y TELEGRAM)             */}
       {/* ============================================================ */}
       {showReportModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -5738,7 +5738,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Botón Disparar a Telegram vía N8N */}
+                {/* Botón Disparar Reporte a Telegram */}
                 <button
                   onClick={handleSendTelegramReport}
                   className="w-full py-3.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black rounded-xl text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"

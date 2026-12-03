@@ -837,13 +837,50 @@ async function sendTelegramMessage(text, options = {}) {
   return successCount > 0;
 }
 
-// Función auxiliar para notificar stock bajo (<= 3 unidades) a Telegram y N8N
+// Registro en memoria para evitar alertas de stock duplicadas
+// Mapea: productId -> { stock: number, alertedAt: number }
+const lastStockAlerts = new Map();
+
+// Función auxiliar para notificar stock bajo (<= 3 unidades) exclusivamente a Telegram (sin duplicados)
 async function notifyLowStock(lowStockAlerts) {
   if (!lowStockAlerts || !lowStockAlerts.length) return;
 
-  const itemsList = lowStockAlerts.map(i => {
+  // 1. Deduplicar lista entrante por id de producto (quedándose con el stock más reciente)
+  const uniqueItemsMap = new Map();
+  for (const item of lowStockAlerts) {
+    if (item && item.id != null) {
+      uniqueItemsMap.set(item.id, item);
+    }
+  }
+
+  // 2. Filtrar productos que ya fueron alertados con el MISMO nivel de stock en los últimos 10 minutos
+  const now = Date.now();
+  const DEDUP_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutos
+  const itemsToAlert = [];
+
+  for (const item of uniqueItemsMap.values()) {
+    const stockVal = parseInt(item.stock, 10) || 0;
+    const lastAlert = lastStockAlerts.get(item.id);
+
+    // Si ya enviamos una alerta para este producto con este mismo stock hace menos de 10 min, omitir
+    if (lastAlert && lastAlert.stock === stockVal && (now - lastAlert.alertedAt) < DEDUP_COOLDOWN_MS) {
+      console.log(`ℹ️ Alerta omitida (duplicada): ${item.name} ya alertado con ${stockVal} unidades`);
+      continue;
+    }
+
+    // Registrar y agregar a la lista de envío
+    lastStockAlerts.set(item.id, { stock: stockVal, alertedAt: now });
+    itemsToAlert.push({ ...item, stock: stockVal });
+  }
+
+  // Si no hay productos nuevos o con decremento de stock que alertar, salir limpiamente
+  if (!itemsToAlert.length) {
+    return;
+  }
+
+  const itemsList = itemsToAlert.map(i => {
     if (i.stock === 0) {
-      return `• 🚫 *${i.name}*: *¡AGOTADO!* (0 unidades disponibles)`;
+      return `• 🚫 *${i.name}*: *¡AGOTADO!* (0 unidades)`;
     } else if (i.stock === 1) {
       return `• ⚠️ *${i.name}*: le queda solo *1 unidad*`;
     } else {
@@ -851,41 +888,28 @@ async function notifyLowStock(lowStockAlerts) {
     }
   }).join('\n');
 
+  const vzla = getVenezuelaTime();
+  const dateStr = formatDate(vzla);
+  const timeStr = formatTime(vzla).slice(0, 5);
+
   const text = [
     '⚠️ *ALERTA DE STOCK BAJO - KIOSCO*',
     '━━━━━━━━━━━━━━━━━━━━━━',
-    '🔔 *Atención:* Se ha registrado un movimiento de inventario y los siguientes productos tienen *3 unidades o menos* disponibles:',
+    '🔔 *Atención:* Se ha registrado un movimiento y los siguientes productos tienen *3 unidades o menos* disponibles:',
     '',
     itemsList,
     '',
     '👉 *Acción sugerida:* Reponer inventario desde el Almacén.',
-    `📅 ${new Date().toLocaleDateString('es-VE')} - ⏰ ${new Date().toLocaleTimeString('es-VE', { timeZone: 'America/Caracas' })}`
+    `📅 ${dateStr} - ⏰ ${timeStr} (Caracas)`
   ].join('\n');
 
   try {
     const sent = await sendTelegramMessage(text);
     if (sent) {
-      console.log('✅ Alerta de stock bajo (<= 3 unidades) enviada a los destinatarios de Telegram');
+      console.log(`✅ Alerta de stock bajo enviada a Telegram (${itemsToAlert.length} producto(s))`);
     }
   } catch (err) {
     console.warn('⚠️ No se pudo enviar alerta de stock a Telegram:', err.message);
-  }
-
-  // Notificar también a N8N Webhook si está disponible
-  const alertWebhook = process.env.N8N_ALERT_WEBHOOK_URL || 'https://nexop-n8n.nexopsystem.com/webhook/kiosco-stock-alert';
-  try {
-    await fetch(alertWebhook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event: 'low_stock_alert',
-        threshold: 3,
-        items: lowStockAlerts,
-        timestamp: new Date().toISOString()
-      })
-    });
-  } catch (wErr) {
-    // Webhook opcional
   }
 }
 
@@ -1878,7 +1902,7 @@ app.get('/api/reports/accounting', async (req, res) => {
   }
 });
 
-// Disparar reporte manual a N8N / Telegram
+// Disparar reporte manual a Telegram
 app.post('/api/reports/request-telegram', async (req, res) => {
   try {
     const { shift = 'live' } = req.body;
@@ -1961,26 +1985,9 @@ app.post('/api/reports/request-telegram', async (req, res) => {
       console.warn('⚠️ Error enviando reporte directo a Telegram:', tgErr.message);
     }
 
-    // Si hay webhook configurado en N8N, enviarlo también
-    const webhookUrl = process.env.N8N_WEBHOOK_URL;
-    let webhookSent = false;
-    if (webhookUrl && webhookUrl.startsWith('http')) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        webhookSent = true;
-      } catch (wErr) {
-        console.warn('⚠️ No se pudo contactar al webhook de N8N:', wErr.message);
-      }
-    }
-
     res.json({
       success: true,
       message: 'Reporte procesado exitosamente',
-      webhookSent,
       telegramSent: tgSent,
       data: payload
     });
@@ -2257,27 +2264,6 @@ app.post('/api/reports/daily-closing', async (req, res) => {
       tgSuccess = await sendTelegramMessage(tgMessage);
     } catch (tgErr) {
       console.warn('⚠️ No se pudo enviar mensaje de cierre a Telegram:', tgErr.message);
-    }
-
-    // Notificar a N8N Webhook si existe
-    const n8nWebhook = process.env.N8N_WEBHOOK_URL || 'https://nexop-n8n.nexopsystem.com/webhook/kiosco-reporte';
-    try {
-      await fetch(n8nWebhook, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          event: 'KIOSCO_DAILY_CLOSING',
-          date: todayStr,
-          time: timeStr.slice(0, 5),
-          shift1: { count: s1Count, usd: s1Usd, bs: s1Bs },
-          shift2: { count: s2Count, usd: s2Usd, bs: s2Bs },
-          day: { count: dayCount, usd: dayUsd, bs: dayBs, items: dayItems },
-          payments,
-          closedBy: closed_by
-        })
-      });
-    } catch (e) {
-      // Opcional
     }
 
     res.json({
