@@ -49,7 +49,7 @@
     "name": "Cigarros Bohem Amarillo Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 20,
+    "stock": 50,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_studio_-1795584682215.jpg",
     "is_active": true
   },
