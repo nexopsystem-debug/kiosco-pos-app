@@ -1159,5 +1159,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000415084-1796347526346.jpg",
     "is_active": true
+  },
+  {
+    "id": 143,
+    "name": "Chistri Gregory Tocineta",
+    "category": "Snacks",
+    "price_usd": 0.6,
+    "stock": 4,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000415098-1796349441669.jpg",
+    "is_active": true
   }
 ]
