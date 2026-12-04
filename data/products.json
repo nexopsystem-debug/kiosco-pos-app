@@ -750,7 +750,7 @@
     "id": 96,
     "name": "Condones Duoamo",
     "category": "Varios",
-    "price_usd": 2,
+    "price_usd": 1.2,
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961938-jpg_08ce067a-1796092345954.jpg",
     "is_active": true
