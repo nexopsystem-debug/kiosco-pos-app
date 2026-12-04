@@ -130,7 +130,7 @@
     "name": "Caja de Bohem Rojo",
     "category": "Cigarros",
     "price_usd": 2.3,
-    "stock": 5,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407144-1795576972983.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.3,
-    "stock": 8,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
