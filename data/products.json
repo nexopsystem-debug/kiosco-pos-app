@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -40,7 +40,7 @@
     "name": "Cigarros Bohem Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 49,
+    "stock": 45,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_en_foto_produc-1795584694302.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 25,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -211,7 +211,7 @@
     "name": "De Todito",
     "category": "Snacks",
     "price_usd": 1.2,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_podium_-1795579435553.jpg",
     "is_active": true
   },
@@ -750,7 +750,7 @@
     "id": 96,
     "name": "Condones Duoamo",
     "category": "Varios",
-    "price_usd": 1,
+    "price_usd": 2,
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961938-jpg_08ce067a-1796092345954.jpg",
     "is_active": true
@@ -796,7 +796,7 @@
     "name": "Caramelos de Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 43,
+    "stock": 40,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
     "is_active": true
   },
@@ -814,7 +814,7 @@
     "name": "Caramelos Chao Mora Azul",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 47,
+    "stock": 46,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_347443-1796093523414.jpg",
     "is_active": true
   },
@@ -1039,7 +1039,7 @@
     "name": "Caramelos Mini Bum",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 95,
+    "stock": 91,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_scattered_on_podium_32-1796182899270.jpg",
     "is_active": true
   },
@@ -1156,7 +1156,7 @@
     "name": "Curitas",
     "category": "Varios",
     "price_usd": 0.3,
-    "stock": 20,
+    "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000415084-1796347526346.jpg",
     "is_active": true
   },
