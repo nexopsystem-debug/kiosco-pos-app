@@ -814,7 +814,8 @@ async function sendTelegramMessage(text, options = {}) {
           text,
           parse_mode: options.parse_mode || 'Markdown',
           ...options
-        })
+        }),
+        signal: AbortSignal.timeout(6000)
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok) {
@@ -1483,17 +1484,37 @@ let lastBcvFetchTime = 0;
 
 function fetchScrapeBCV() {
   return new Promise((resolve) => {
+    let finished = false;
+    const finish = (result) => {
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
+        resolve(result);
+      }
+    };
+    let req;
+    const timer = setTimeout(() => {
+      try { if (req) req.destroy(); } catch (_) {}
+      finish(null);
+    }, 3500);
+
     try {
-      const req = https.get('https://www.bcv.org.ve', {
+      req = https.get('https://www.bcv.org.ve', {
         rejectUnauthorized: false,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
         },
-        timeout: 6000
+        timeout: 3000
       }, (res) => {
         let data = '';
-        res.on('data', chunk => data += chunk);
+        res.on('data', chunk => {
+          data += chunk;
+          if (data.length > 500000) {
+            try { req.destroy(); } catch (_) {}
+            finish(null);
+          }
+        });
         res.on('end', () => {
           let precioDolar = 0;
           let precioEuro = 0;
@@ -1506,19 +1527,19 @@ function fetchScrapeBCV() {
             precioEuro = parseFloat(matchEuro[1].trim().replace(/\./g, '').replace(',', '.'));
           }
           if (precioDolar > 0 && precioEuro > 0) {
-            resolve({ dolar: precioDolar, euro: precioEuro, source: 'Web Oficial BCV' });
+            finish({ dolar: precioDolar, euro: precioEuro, source: 'Web Oficial BCV' });
           } else {
-            resolve(null);
+            finish(null);
           }
         });
       });
-      req.on('error', () => resolve(null));
+      req.on('error', () => finish(null));
       req.on('timeout', () => {
-        req.destroy();
-        resolve(null);
+        try { req.destroy(); } catch (_) {}
+        finish(null);
       });
     } catch (e) {
-      resolve(null);
+      finish(null);
     }
   });
 }
@@ -2390,10 +2411,26 @@ app.put('/api/settings/rate', async (req, res) => {
 
 // Servir frontend compilado en producción
 app.use(express.static(path.join(__dirname, '../dist')));
-app.use((req, res) => {
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Endpoint no encontrado' });
+  }
   res.sendFile(path.join(__dirname, '../dist/index.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(` Servidor Kiosco POS corriendo en el puerto ${PORT}`);
+// Manejo global de errores de Express (incluyendo ECONNABORTED o request.aborted)
+app.use((err, req, res, next) => {
+  if (err.type === 'request.aborted' || err.code === 'ECONNABORTED') {
+    return res.status(400).end();
+  }
+  console.error('⚠️ Error no manejado en Express:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
 });
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Servidor Kiosco POS corriendo en el puerto ${PORT}`);
+});
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;

@@ -6,6 +6,9 @@ const connectionString = process.env.DATABASE_URL || 'postgresql://kiosco_user:K
 const pool = new Pool({
   connectionString,
   ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
 });
 
 async function initDatabase() {

@@ -593,10 +593,32 @@ export default function App() {
   // Pestaña activa: 'pos' (Venta) o 'inventory' (Almacén)
   const [activeTab, setActiveTab] = useState('pos');
 
-  // Estado de Productos y Tasa
-  const [products, setProducts] = useState([]);
-  const [exchangeRate, setExchangeRate] = useState(1000);
-  const [loading, setLoading] = useState(true);
+  // Estado de Productos y Tasa (con rehidratación instantánea de caché local)
+  const [products, setProducts] = useState(() => {
+    try {
+      const cached = localStorage.getItem('kiosco_products_cache');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [exchangeRate, setExchangeRate] = useState(() => {
+    try {
+      const cached = localStorage.getItem('kiosco_rate_cache');
+      return cached ? parseFloat(cached) || 1000 : 1000;
+    } catch {
+      return 1000;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem('kiosco_products_cache');
+      const list = cached ? JSON.parse(cached) : [];
+      return !(list && list.length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [error, setError] = useState('');
 
   // Filtros y Búsqueda
@@ -795,7 +817,7 @@ export default function App() {
     try {
       // 1. Intento por backend propio (con scraping directo a bcv.org.ve y multi-fallback)
       const url = force ? '/api/bcv-rate?force=true' : '/api/bcv-rate';
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -811,16 +833,16 @@ export default function App() {
       }
       throw new Error('Fallback a APIs directas');
     } catch (err) {
-      // 2. Fallbacks cliente directos
+      // 2. Fallbacks cliente directos con timeouts estrictos
       let gotDolar = 0;
       let gotEuro = 0;
       try {
-        const directRes1 = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { cache: 'no-store' });
+        const directRes1 = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
         if (directRes1.ok) {
           const directData1 = await directRes1.json();
           gotDolar = parseFloat(directData1.promedio) || 0;
         }
-        const directResEur = await fetch('https://ve.dolarapi.com/v1/euros/oficial', { cache: 'no-store' });
+        const directResEur = await fetch('https://ve.dolarapi.com/v1/euros/oficial', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
         if (directResEur.ok) {
           const directDataEur = await directResEur.json();
           gotEuro = parseFloat(directDataEur.promedio) || 0;
@@ -839,7 +861,7 @@ export default function App() {
 
       // 3. Fallback cliente 2: open.er-api.com
       try {
-        const directRes2 = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
+        const directRes2 = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
         if (directRes2.ok) {
           const directData2 = await directRes2.json();
           const rateVal = parseFloat(directData2?.rates?.VES);
@@ -953,15 +975,19 @@ export default function App() {
   // Cargar productos y tasa inicial con soporte de caché offline
   const loadProducts = async () => {
     try {
-      setLoading(true);
-      const res = await fetch('/api/products');
+      if (products.length === 0) setLoading(true);
+      const res = await fetch('/api/products', { signal: AbortSignal.timeout(8000) });
       const data = await res.json();
       if (data.success) {
         setProducts(data.products || []);
-        if (data.rate) setExchangeRate(data.rate);
+        if (data.rate) {
+          setExchangeRate(data.rate);
+          try { localStorage.setItem('kiosco_rate_cache', data.rate.toString()); } catch (e) {}
+        }
         try {
           localStorage.setItem('kiosco_products_cache', JSON.stringify(data.products || []));
         } catch (e) {}
+        setError('');
       } else {
         throw new Error(data.error || 'Error al cargar productos');
       }
@@ -979,7 +1005,9 @@ export default function App() {
           }
         }
       } catch (e) {}
-      setError('No se pudo conectar al servidor');
+      if (products.length === 0) {
+        setError('No se pudo conectar al servidor. Verifica tu conexión.');
+      }
     } finally {
       setLoading(false);
     }
@@ -1063,7 +1091,7 @@ export default function App() {
   // Cargar las imágenes más recientes guardadas en el repositorio
   const loadRecentImages = async () => {
     try {
-      const res = await fetch('/api/uploads/recent');
+      const res = await fetch('/api/uploads/recent', { signal: AbortSignal.timeout(6000) });
       const data = await res.json();
       if (data.success && Array.isArray(data.images)) {
         setRecentImages(data.images);
@@ -1076,7 +1104,7 @@ export default function App() {
   // Cargar categorías desde la base de datos
   const loadCategories = async () => {
     try {
-      const res = await fetch('/api/categories');
+      const res = await fetch('/api/categories', { signal: AbortSignal.timeout(6000) });
       const data = await res.json();
       if (data.success && Array.isArray(data.categories)) {
         setCategoriesList(data.categories);
@@ -2615,10 +2643,22 @@ export default function App() {
       {/* ============================================================ */}
       {activeTab === 'pos' && (
         <main className="max-w-6xl mx-auto w-full px-3 py-3 flex-1">
-          {loading ? (
+          {loading && products.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-500">
               <RefreshCw className="w-8 h-8 animate-spin text-emerald-500 mb-2" />
               <p className="text-sm font-medium">Cargando catálogo del kiosco...</p>
+            </div>
+          ) : error && products.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 text-center shadow-sm max-w-md mx-auto my-12 border border-red-200">
+              <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-slate-700">No se pudo cargar el catálogo</h3>
+              <p className="text-xs text-slate-400 mt-1 mb-4">{error}</p>
+              <button
+                onClick={loadProducts}
+                className="px-4 py-2 bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-400 transition"
+              >
+                Reintentar conexión
+              </button>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 text-center shadow-sm max-w-md mx-auto my-12 border border-slate-200">
