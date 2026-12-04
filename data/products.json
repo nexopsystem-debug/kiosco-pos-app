@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 3,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -103,7 +103,7 @@
     "name": "Caja Lucky Strike Verde",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407139-1795576860369.jpg",
     "is_active": true
   },
