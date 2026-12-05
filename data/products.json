@@ -22,7 +22,7 @@
     "name": "Agua Mineral Heleal 1.5L",
     "category": "Bebidas",
     "price_usd": 1.5,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_7adfe-1795580055540.jpg",
     "is_active": true
   },
@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 100,
+    "stock": 94,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -40,7 +40,7 @@
     "name": "Cigarros Bohem Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 98,
+    "stock": 96,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_en_foto_produc-1795584694302.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 98,
+    "stock": 90,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 13,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -112,7 +112,7 @@
     "name": "Caja de Belmont",
     "category": "Cigarros",
     "price_usd": 3.5,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407141-1795576897533.jpg",
     "is_active": true
   },
@@ -130,7 +130,7 @@
     "name": "Caja de Bohem Rojo",
     "category": "Cigarros",
     "price_usd": 2.3,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407144-1795576972983.jpg",
     "is_active": true
   },
@@ -148,7 +148,7 @@
     "name": "Caja de Universal",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407142-1795577036664.jpg",
     "is_active": true
   },
@@ -157,7 +157,7 @@
     "name": "Doritos Grande",
     "category": "Snacks",
     "price_usd": 3.8,
-    "stock": 4,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/doritos_bag_on_podium_82a9e5fc-1795579163115.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -652,7 +652,7 @@
     "name": "Freegells Gym Fresa",
     "category": "Chicles",
     "price_usd": 0.7,
-    "stock": 18,
+    "stock": 16,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412678-1796083331636.jpg",
     "is_active": true
   },
@@ -670,7 +670,7 @@
     "name": "Yesquero",
     "category": "Varios",
     "price_usd": 0.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412705-1796084149626.jpg",
     "is_active": true
   },
@@ -1021,7 +1021,7 @@
     "name": "Pepito Pequeño",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413663-1796173561923.jpg",
     "is_active": true
   },
@@ -1165,7 +1165,7 @@
     "name": "Chistri Gregory Tocineta",
     "category": "Snacks",
     "price_usd": 0.6,
-    "stock": 4,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000415098-1796349441669.jpg",
     "is_active": true
   },
@@ -1194,6 +1194,15 @@
     "price_usd": 0.7,
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416083-1796439347618.jpg",
+    "is_active": true
+  },
+  {
+    "id": 147,
+    "name": "Gomitas perro caliente",
+    "category": "Gomitas",
+    "price_usd": 0.4,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/verify-ping-1795576674769.png",
     "is_active": true
   }
 ]
