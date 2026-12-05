@@ -1231,5 +1231,14 @@
     "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416892-1796513418074.jpg",
     "is_active": true
+  },
+  {
+    "id": 151,
+    "name": "Papas Crustissimo Limon",
+    "category": "Snacks",
+    "price_usd": 1,
+    "stock": 11,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416905-1796513452896.jpg",
+    "is_active": true
   }
 ]
