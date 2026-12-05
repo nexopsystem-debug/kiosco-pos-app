@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.8,
-    "stock": 1,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -22,7 +22,7 @@
     "name": "Agua Mineral Heleal 1.5L",
     "category": "Bebidas",
     "price_usd": 1.5,
-    "stock": 7,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_7adfe-1795580055540.jpg",
     "is_active": true
   },
@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 91,
+    "stock": 88,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -103,7 +103,7 @@
     "name": "Caja Lucky Strike Verde",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407139-1795576860369.jpg",
     "is_active": true
   },
@@ -490,7 +490,7 @@
     "name": "Bolibomba Menta",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 16,
+    "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582510157.jpg",
     "is_active": true
   },
@@ -724,7 +724,7 @@
     "name": "Chimo Apureño Azul",
     "category": "Cigarros",
     "price_usd": 0.9,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961973-jpg_d2a537a8-1796092250799.jpg",
     "is_active": true
   },
