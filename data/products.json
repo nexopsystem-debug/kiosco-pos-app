@@ -1213,5 +1213,14 @@
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416735-1796505663886.jpg",
     "is_active": true
+  },
+  {
+    "id": 149,
+    "name": "Chicle Croc",
+    "category": "Chicles",
+    "price_usd": 0.2,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416740-1796506038807.jpg",
+    "is_active": true
   }
 ]
