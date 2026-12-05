@@ -121,7 +121,7 @@
     "name": "Caja de Pall Mall",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407140-1795576933489.jpg",
     "is_active": true
   },
