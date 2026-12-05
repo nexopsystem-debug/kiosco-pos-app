@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.8,
-    "stock": 0,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -22,7 +22,7 @@
     "name": "Agua Mineral Heleal 1.5L",
     "category": "Bebidas",
     "price_usd": 1.5,
-    "stock": 13,
+    "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_7adfe-1795580055540.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 60,
+    "stock": 55,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -418,7 +418,7 @@
     "name": "Samba",
     "category": "Galletas",
     "price_usd": 1.8,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_099f8-1795582008850.jpg",
     "is_active": true
   },
@@ -733,7 +733,7 @@
     "name": "Vitafer-L",
     "category": "Varios",
     "price_usd": 2,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962004-jpg_8fd528a7-1796092281326.jpg",
     "is_active": true
   },
@@ -742,7 +742,7 @@
     "name": "Toallitas Humeda Minlot",
     "category": "Varios",
     "price_usd": 1.1,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961954-jpg_cb21a7dd-1796092311609.jpg",
     "is_active": true
   },
@@ -931,7 +931,7 @@
     "name": "Gomitas Trululu",
     "category": "Gomitas",
     "price_usd": 1,
-    "stock": 18,
+    "stock": 17,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413588-1796169792262.jpg",
     "is_active": true
   },
