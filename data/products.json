@@ -40,7 +40,7 @@
     "name": "Cigarros Bohem Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 100,
+    "stock": 98,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_en_foto_produc-1795584694302.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.3,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
@@ -544,7 +544,7 @@
     "name": "Coco Crunch",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408178-1795668180380.jpg",
     "is_active": true
   },
@@ -724,7 +724,7 @@
     "name": "Chimo Apureño Azul",
     "category": "Cigarros",
     "price_usd": 0.9,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961973-jpg_d2a537a8-1796092250799.jpg",
     "is_active": true
   },
@@ -796,7 +796,7 @@
     "name": "Caramelos de Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 31,
+    "stock": 30,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
     "is_active": true
   },
@@ -1176,6 +1176,15 @@
     "price_usd": 0.5,
     "stock": 18,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/verify-ping-1795576674769.png",
+    "is_active": true
+  },
+  {
+    "id": 145,
+    "name": "Chao en linea 5x",
+    "category": "Caramelos",
+    "price_usd": 0.5,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416082-1796439283286.jpg",
     "is_active": true
   }
 ]
