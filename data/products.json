@@ -1201,7 +1201,7 @@
     "name": "Gomitas perro caliente",
     "category": "Gomitas",
     "price_usd": 0.4,
-    "stock": 20,
+    "stock": 21,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/verify-ping-1795576674769.png",
     "is_active": true
   }
