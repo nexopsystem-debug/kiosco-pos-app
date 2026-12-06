@@ -4,7 +4,7 @@
     "name": "Pepsi 2L",
     "category": "Bebidas",
     "price_usd": 2.2,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579809089.jpg",
     "is_active": true
   },
@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.8,
-    "stock": 23,
+    "stock": 22,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 82,
+    "stock": 80,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 88,
+    "stock": 85,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 52,
+    "stock": 51,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -247,7 +247,7 @@
     "name": "TOM Ajo Pequeño",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579593156.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 23,
+    "stock": 22,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -652,7 +652,7 @@
     "name": "Freegells Gym Fresa",
     "category": "Chicles",
     "price_usd": 0.7,
-    "stock": 16,
+    "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412678-1796083331636.jpg",
     "is_active": true
   },
@@ -706,7 +706,7 @@
     "name": "Cheesetris Mediano",
     "category": "Snacks",
     "price_usd": 2.5,
-    "stock": 2,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962015-png_2a4e94b1-1796092149536.jpg",
     "is_active": true
   },
@@ -1129,7 +1129,7 @@
     "name": "Palmeritas",
     "category": "Galletas",
     "price_usd": 0.4,
-    "stock": 7,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414051-1796227559155.jpg",
     "is_active": true
   },
@@ -1147,7 +1147,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 99,
+    "stock": 97,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   },
