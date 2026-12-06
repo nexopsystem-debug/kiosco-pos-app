@@ -706,7 +706,7 @@
     "name": "Cheesetris Mediano",
     "category": "Snacks",
     "price_usd": 2.5,
-    "stock": 5,
+    "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962015-png_2a4e94b1-1796092149536.jpg",
     "is_active": true
   },
