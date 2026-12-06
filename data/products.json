@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 57,
+    "stock": 55,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 37,
+    "stock": 36,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -202,7 +202,7 @@
     "name": "Golpe Ranchero",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 6,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_podium_in_studio_05-1795579395100.jpg",
     "is_active": true
   },
@@ -715,7 +715,7 @@
     "name": "Chimo Tigrito Amarillo",
     "category": "Cigarros",
     "price_usd": 1,
-    "stock": 0,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961984-jpg_cd483f51-1796092205703.jpg",
     "is_active": true
   },
