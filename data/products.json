@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 78,
+    "stock": 74,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 48,
+    "stock": 45,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -184,7 +184,7 @@
     "name": "Takis Fuego",
     "category": "Snacks",
     "price_usd": 1.2,
-    "stock": 1,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_podium_on_backgroun-1795579273238.jpg",
     "is_active": true
   },
@@ -256,7 +256,7 @@
     "name": "TOM Picante y Limón Mediano",
     "category": "Snacks",
     "price_usd": 1.8,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_white_p-1795579640516.jpg",
     "is_active": true
   },
@@ -292,7 +292,7 @@
     "name": "Flips Mediano",
     "category": "Galletas",
     "price_usd": 2.8,
-    "stock": 7,
+    "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579788663.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 22,
+    "stock": 21,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -598,7 +598,7 @@
     "name": "Glup Kolita 1L",
     "category": "Bebidas",
     "price_usd": 1.2,
-    "stock": 1,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581834810.jpg",
     "is_active": true
   },
@@ -823,7 +823,7 @@
     "name": "Caramelos Chao Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 44,
+    "stock": 41,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_6b5e65-1796094873584.jpg",
     "is_active": true
   },
@@ -1039,7 +1039,7 @@
     "name": "Caramelos Mini Bum",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 80,
+    "stock": 75,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_scattered_on_podium_32-1796182899270.jpg",
     "is_active": true
   },
