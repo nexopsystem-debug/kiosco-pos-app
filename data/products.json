@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 85,
+    "stock": 82,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 15,
+    "stock": 13,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -103,7 +103,7 @@
     "name": "Caja Lucky Strike Verde",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407139-1795576860369.jpg",
     "is_active": true
   },
@@ -265,7 +265,7 @@
     "name": "TOM Picante y Limón Familiar",
     "category": "Snacks",
     "price_usd": 2.8,
-    "stock": 12,
+    "stock": 11,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_white_p-1795579640516.jpg",
     "is_active": true
   },
@@ -544,7 +544,7 @@
     "name": "Coco Crunch",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408178-1795668180380.jpg",
     "is_active": true
   },
@@ -580,7 +580,7 @@
     "name": "Caja Flips Dulce de Leche",
     "category": "Galletas",
     "price_usd": 3.5,
-    "stock": 0,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408180-1795668523495.jpg",
     "is_active": true
   },
@@ -751,7 +751,7 @@
     "name": "Condones Duoamo",
     "category": "Varios",
     "price_usd": 1.2,
-    "stock": 18,
+    "stock": 17,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961938-jpg_08ce067a-1796092345954.jpg",
     "is_active": true
   },
