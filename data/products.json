@@ -346,7 +346,7 @@
     "name": "Justy Naranja Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 1,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581370639.jpg",
     "is_active": true
   },
