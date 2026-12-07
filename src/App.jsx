@@ -50,7 +50,10 @@ import {
   Zap,
   HandCoins,
   SmartphoneCharging,
-  Phone
+  Phone,
+  Grid2x2,
+  Grid3x3,
+  LayoutGrid
 } from 'lucide-react';
 
 const PRESET_IMAGES = [
@@ -624,6 +627,25 @@ export default function App() {
   // Filtros y Búsqueda
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todos');
+
+  // Densidad / Tamaño de la cuadrícula de productos en Venta ('compact' | 'normal')
+  const [gridDensity, setGridDensity] = useState(() => {
+    try {
+      return localStorage.getItem('kiosco_grid_density') || 'compact';
+    } catch {
+      return 'compact';
+    }
+  });
+
+  const toggleGridDensity = () => {
+    setGridDensity(prev => {
+      const next = prev === 'compact' ? 'normal' : 'compact';
+      try {
+        localStorage.setItem('kiosco_grid_density', next);
+      } catch (e) {}
+      return next;
+    });
+  };
 
   // Carrito / Cantidades seleccionadas { [productId]: quantity } con persistencia en localStorage
   const [cart, setCart] = useState(() => {
@@ -2581,21 +2603,49 @@ export default function App() {
               </button>
             </div>
 
-            {/* Categorías Táctiles (Scroll Horizontal) */}
-            <div className="max-w-6xl mx-auto mt-2 flex space-x-2 overflow-x-auto pb-1 scrollbar-none">
-              {categories.map(cat => (
+            {/* Categorías Táctiles (Scroll Horizontal) y Selector de Cuadrícula */}
+            <div className="max-w-6xl mx-auto mt-2 flex items-center justify-between gap-2">
+              <div className="flex space-x-1.5 sm:space-x-2 overflow-x-auto pb-1 scrollbar-none flex-1">
+                {categories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all active:scale-95 ${
+                      selectedCategory === cat
+                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700/60'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Botón selector de tamaño de cuadrícula (Solo en POS) */}
+              {activeTab === 'pos' && (
                 <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all active:scale-95 ${
-                    selectedCategory === cat
-                      ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700/60'
+                  type="button"
+                  onClick={toggleGridDensity}
+                  title={gridDensity === 'compact' ? 'Cuadrícula compacta activada. Clic para ver cuadrícula normal' : 'Cuadrícula normal activada. Clic para ver cuadrícula compacta'}
+                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all active:scale-95 shadow-sm ${
+                    gridDensity === 'compact'
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  {cat}
+                  {gridDensity === 'compact' ? (
+                    <>
+                      <Grid3x3 className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-[11px] font-bold hidden min-[360px]:inline">Compacta</span>
+                    </>
+                  ) : (
+                    <>
+                      <Grid2x2 className="w-3.5 h-3.5 text-slate-300" />
+                      <span className="text-[11px] font-bold hidden min-[360px]:inline">Normal</span>
+                    </>
+                  )}
                 </button>
-              ))}
+              )}
             </div>
           </>
         )}
@@ -2642,7 +2692,7 @@ export default function App() {
       {/* 2. VISTA A: PUNTO DE VENTA (POS)                             */}
       {/* ============================================================ */}
       {activeTab === 'pos' && (
-        <main className="max-w-6xl mx-auto w-full px-3 py-3 flex-1">
+        <main className="max-w-6xl mx-auto w-full px-2 sm:px-3 py-3 flex-1 pb-28">
           {loading && products.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-500">
               <RefreshCw className="w-8 h-8 animate-spin text-emerald-500 mb-2" />
@@ -2678,125 +2728,187 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-              {filteredProducts.map(product => {
-                const qty = cart[product.id] || 0;
-                const isSelected = qty > 0;
-                const isLowStock = product.stock > 0 && product.stock <= 3;
+            <>
+              {/* Barra de estado de catálogo y selector de densidad */}
+              <div className="flex items-center justify-between mb-2 px-1 text-slate-500">
+                <span className="font-semibold text-[11px] sm:text-xs text-slate-600">
+                  {filteredProducts.length} {filteredProducts.length === 1 ? 'producto' : 'productos'} {selectedCategory !== 'Todos' && `• ${selectedCategory}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleGridDensity}
+                  title={gridDensity === 'compact' ? 'Cambiar a cuadrícula normal (2 columnas)' : 'Cambiar a cuadrícula compacta (3 columnas)'}
+                  className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200 shadow-sm transition active:scale-95"
+                >
+                  {gridDensity === 'compact' ? (
+                    <>
+                      <Grid3x3 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Vista Compacta (3 cols)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Grid2x2 className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Vista Normal (2 cols)</span>
+                    </>
+                  )}
+                </button>
+              </div>
 
-                return (
-                  <div
-                    key={product.id}
-                    className={`bg-white rounded-2xl overflow-hidden border transition-all duration-200 flex flex-col justify-between shadow-sm relative ${
-                      isSelected
-                        ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {/* Badge de Stock Bajo o Agotado */}
-                    {product.stock === 0 ? (
-                      <div className="absolute top-2 left-2 z-10 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
-                        🚫 Agotado
-                      </div>
-                    ) : isLowStock ? (
-                      <div className="absolute top-2 left-2 z-10 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
-                        ⚠️ Quedan {product.stock}
-                      </div>
-                    ) : null}
+              {/* Cuadrícula de Productos */}
+              <div
+                className={
+                  gridDensity === 'compact'
+                    ? "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5 sm:gap-2.5"
+                    : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2.5 sm:gap-3.5"
+                }
+              >
+                {filteredProducts.map(product => {
+                  const qty = cart[product.id] || 0;
+                  const isSelected = qty > 0;
+                  const isLowStock = product.stock > 0 && product.stock <= 3;
 
-                    {/* Imagen y Click para sumar (Contenedor 1:1 Cuadrado Centrado) */}
+                  return (
                     <div
-                      onClick={() => product.stock > 0 && updateQuantity(product.id, 1)}
-                      className={`relative aspect-square bg-slate-100 overflow-hidden group select-none flex items-center justify-center ${
-                        product.stock === 0 ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                      key={product.id}
+                      className={`bg-white ${
+                        gridDensity === 'compact' ? 'rounded-xl sm:rounded-2xl' : 'rounded-2xl'
+                      } overflow-hidden border transition-all duration-200 flex flex-col justify-between shadow-sm relative ${
+                        isSelected
+                          ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
+                          : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      <img
-                        src={product.image_url || 'https://images.unsplash.com/photo-1527842891421-42eec6e703ea?w=400'}
-                        alt={product.name}
-                        className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
-                        onError={handleImageError}
-                      />
-                      {product.stock > 0 ? (
-                        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <span className="bg-emerald-500 text-white p-2 rounded-full shadow-lg">
-                            <Plus className="w-5 h-5" />
-                          </span>
+                      {/* Badge de Stock Bajo o Agotado */}
+                      {product.stock === 0 ? (
+                        <div className={`absolute top-1.5 left-1.5 z-10 bg-rose-600 text-white ${
+                          gridDensity === 'compact' ? 'text-[9px] px-1.5 py-0.5 rounded-md' : 'text-[10px] px-2 py-0.5 rounded-full'
+                        } font-black shadow-sm flex items-center gap-0.5`}>
+                          🚫 Agotado
                         </div>
-                      ) : (
-                        <div className="absolute inset-0 bg-slate-950/40 flex items-center justify-center">
-                          <span className="bg-rose-600 text-white font-bold text-xs px-2.5 py-1 rounded-xl shadow">
-                            Agotado
-                          </span>
+                      ) : isLowStock ? (
+                        <div className={`absolute top-1.5 left-1.5 z-10 bg-amber-500 text-slate-950 ${
+                          gridDensity === 'compact' ? 'text-[9px] px-1.5 py-0.5 rounded-md' : 'text-[10px] px-2 py-0.5 rounded-full'
+                        } font-black shadow-sm flex items-center gap-0.5`}>
+                          ⚠️ {gridDensity === 'compact' ? product.stock : `Quedan ${product.stock}`}
                         </div>
-                      )}
+                      ) : null}
 
-                      {/* Badge contador actual */}
-                      {isSelected && (
-                        <div className="absolute bottom-2 right-2 bg-emerald-600 text-white font-black text-sm px-2.5 py-0.5 rounded-xl shadow-lg border border-emerald-400">
-                          x{qty}
-                        </div>
-                      )}
-                    </div>
+                      {/* Imagen y Click para sumar (Contenedor 1:1 Cuadrado Centrado) */}
+                      <div
+                        onClick={() => product.stock > 0 && updateQuantity(product.id, 1)}
+                        className={`relative aspect-square bg-slate-100 overflow-hidden group select-none flex items-center justify-center ${
+                          product.stock === 0 ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                        }`}
+                      >
+                        <img
+                          src={product.image_url || 'https://images.unsplash.com/photo-1527842891421-42eec6e703ea?w=400'}
+                          alt={product.name}
+                          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                          loading="lazy"
+                          onError={handleImageError}
+                        />
+                        {product.stock > 0 ? (
+                          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span className={`bg-emerald-500 text-white ${
+                              gridDensity === 'compact' ? 'p-1.5 sm:p-2' : 'p-2'
+                            } rounded-full shadow-lg`}>
+                              <Plus className={gridDensity === 'compact' ? "w-4 h-4 sm:w-5 sm:h-5" : "w-5 h-5"} />
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="absolute inset-0 bg-slate-950/40 flex items-center justify-center">
+                            <span className="bg-rose-600 text-white font-bold text-[10px] sm:text-xs px-2 py-0.5 rounded-lg shadow">
+                              Agotado
+                            </span>
+                          </div>
+                        )}
 
-                    {/* Detalles del Producto */}
-                    <div className="p-2.5 sm:p-3 flex flex-col flex-1 justify-between">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                          {product.category}
-                        </span>
-                        <h3 className="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 leading-tight mt-0.5">
-                          {product.name}
-                        </h3>
+                        {/* Badge contador actual */}
+                        {isSelected && (
+                          <div className={`absolute bottom-1.5 right-1.5 bg-emerald-600 text-white font-black ${
+                            gridDensity === 'compact' ? 'text-xs px-1.5 py-0.5 rounded-lg' : 'text-sm px-2.5 py-0.5 rounded-xl'
+                          } shadow-lg border border-emerald-400`}>
+                            x{qty}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="mt-2">
-                        {/* Precios Dólar y Bolívares */}
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-base sm:text-lg font-black text-emerald-600 font-mono">
-                            ${product.price_usd.toFixed(2)}
+                      {/* Detalles del Producto */}
+                      <div className={`${
+                        gridDensity === 'compact' ? 'p-1.5 sm:p-2.5' : 'p-2.5 sm:p-3'
+                      } flex flex-col flex-1 justify-between`}>
+                        <div>
+                          <span className={`${
+                            gridDensity === 'compact' ? 'text-[8px] sm:text-[9px]' : 'text-[10px]'
+                          } uppercase font-bold text-slate-400 tracking-wider truncate block leading-tight`}>
+                            {product.category}
                           </span>
-                          <span className="text-xs font-bold text-slate-500 font-mono">
-                            {product.price_bs.toLocaleString('es-VE')} Bs
-                          </span>
+                          <h3 className={`${
+                            gridDensity === 'compact' ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'
+                          } font-bold text-slate-800 line-clamp-2 leading-tight mt-0.5`}>
+                            {product.name}
+                          </h3>
                         </div>
 
-                        {/* Contador Táctil [-] [input] [+] */}
-                        <div className="mt-2.5 flex items-center justify-between bg-slate-100 rounded-xl p-1 border border-slate-200">
-                          <button
-                            onClick={() => updateQuantity(product.id, -1)}
-                            disabled={qty === 0}
-                            className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base transition-all active:scale-90 ${
-                              qty > 0
-                                ? 'bg-white text-slate-700 shadow-sm hover:bg-red-50 hover:text-red-600'
-                                : 'text-slate-300 cursor-not-allowed'
-                            }`}
-                          >
-                            <Minus className="w-4 h-4" />
-                          </button>
+                        <div className={gridDensity === 'compact' ? 'mt-1 sm:mt-2' : 'mt-2'}>
+                          {/* Precios Dólar y Bolívares */}
+                          <div className="flex items-baseline justify-between gap-1 flex-wrap">
+                            <span className={`${
+                              gridDensity === 'compact' ? 'text-xs sm:text-sm font-black' : 'text-base sm:text-lg font-black'
+                            } text-emerald-600 font-mono`}>
+                              ${product.price_usd.toFixed(2)}
+                            </span>
+                            <span className={`${
+                              gridDensity === 'compact' ? 'text-[9px] sm:text-[11px]' : 'text-xs'
+                            } font-bold text-slate-500 font-mono truncate`}>
+                              {product.price_bs.toLocaleString('es-VE')} Bs
+                            </span>
+                          </div>
 
-                          <input
-                            type="number"
-                            value={qty === 0 ? '' : qty}
-                            placeholder="0"
-                            onChange={e => setDirectQuantity(product.id, e.target.value)}
-                            className="w-12 text-center bg-transparent font-black text-sm sm:text-base text-slate-800 focus:outline-none"
-                          />
+                          {/* Contador Táctil [-] [input] [+] */}
+                          <div className={`${
+                            gridDensity === 'compact' ? 'mt-1 sm:mt-1.5 p-0.5 sm:p-1 rounded-lg sm:rounded-xl' : 'mt-2.5 p-1 rounded-xl'
+                          } flex items-center justify-between bg-slate-100 border border-slate-200`}>
+                            <button
+                              onClick={() => updateQuantity(product.id, -1)}
+                              disabled={qty === 0}
+                              className={`${
+                                gridDensity === 'compact' ? 'w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg' : 'w-9 h-9 rounded-lg'
+                              } flex items-center justify-center font-bold text-xs sm:text-base transition-all active:scale-90 ${
+                                qty > 0
+                                  ? 'bg-white text-slate-700 shadow-sm hover:bg-red-50 hover:text-red-600'
+                                  : 'text-slate-300 cursor-not-allowed'
+                              }`}
+                            >
+                              <Minus className={gridDensity === 'compact' ? "w-3 h-3 sm:w-3.5 sm:h-3.5" : "w-4 h-4"} />
+                            </button>
 
-                          <button
-                            onClick={() => updateQuantity(product.id, 1)}
-                            className="w-9 h-9 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-base shadow-sm hover:bg-emerald-600 active:scale-90 transition-all"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </button>
+                            <input
+                              type="number"
+                              value={qty === 0 ? '' : qty}
+                              placeholder="0"
+                              onChange={e => setDirectQuantity(product.id, e.target.value)}
+                              className={`${
+                                gridDensity === 'compact' ? 'w-6 sm:w-10 text-xs sm:text-sm' : 'w-12 text-sm sm:text-base'
+                              } text-center bg-transparent font-black text-slate-800 focus:outline-none p-0`}
+                            />
+
+                            <button
+                              onClick={() => updateQuantity(product.id, 1)}
+                              className={`${
+                                gridDensity === 'compact' ? 'w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg' : 'w-9 h-9 rounded-lg'
+                              } bg-emerald-500 text-white flex items-center justify-center font-bold text-xs sm:text-base shadow-sm hover:bg-emerald-600 active:scale-90 transition-all`}
+                            >
+                              <Plus className={gridDensity === 'compact' ? "w-3 h-3 sm:w-3.5 sm:h-3.5" : "w-4 h-4"} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </main>
       )}
