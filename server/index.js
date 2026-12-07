@@ -933,6 +933,32 @@ app.post('/api/sales', async (req, res) => {
       }
     }
 
+    // Prevención de ráfagas ultra-rápidas por multi-clic (burst debounce de 3 segundos)
+    if (!req.body.offline_created_at) {
+      const recentDup = await client.query(`
+        SELECT s.id, s.sale_number, s.total_usd, s.total_bs, s.items_count,
+               (SELECT string_agg(COALESCE(i.product_id::text, i.product_name) || ':' || i.quantity::text, '|' ORDER BY COALESCE(i.product_id::text, i.product_name)) FROM sale_items i WHERE i.sale_id = s.id) as item_sig
+        FROM sales s
+        WHERE s.created_at >= NOW() - INTERVAL '3 seconds'
+        ORDER BY s.id DESC LIMIT 3
+      `);
+
+      if (recentDup.rows.length > 0) {
+        const incomingSig = items
+          .map(it => `${it.id || it.name || it.product_name}:${parseInt(it.quantity, 10)}`)
+          .sort()
+          .join('|');
+
+        for (const prevSale of recentDup.rows) {
+          if (prevSale.item_sig === incomingSig) {
+            console.warn(`[ANTI-DUPLICADO] Ráfaga bloqueada. Venta idéntica detectada hace < 3s (ID ${prevSale.id})`);
+            await client.query('ROLLBACK');
+            return res.json({ success: true, message: 'Venta ya procesada previamente (ráfaga evitada)', sale: prevSale });
+          }
+        }
+      }
+    }
+
     const rate = await getExchangeRate();
     let totalUsd = 0;
     let itemsCount = 0;

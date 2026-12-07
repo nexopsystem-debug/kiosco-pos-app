@@ -727,9 +727,20 @@ export default function App() {
   const [reportLoading, setReportLoading] = useState(false);
   const [telegramStatus, setTelegramStatus] = useState('');
 
+  // Helper para obtener fecha local en formato YYYY-MM-DD sin desfase horario UTC
+  const getTodayLocalDate = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // Estados de Contabilidad en Tiempo Real y Filtros Extendidos
   const [accountingPeriod, setAccountingPeriod] = useState('today'); // 'today', 'yesterday', 'week', 'month', 'day', 'night', 'live', 'custom', 'all'
-  const [accountingCustomDate, setAccountingCustomDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [accountingCustomDate, setAccountingCustomDate] = useState(getTodayLocalDate);
+  const [isSubmittingSale, setIsSubmittingSale] = useState(false);
+  const [currentCheckoutToken, setCurrentCheckoutToken] = useState('');
   const [accountingData, setAccountingData] = useState(null);
   const [accountingLoading, setAccountingLoading] = useState(false);
   const [accountingSearch, setAccountingSearch] = useState('');
@@ -932,6 +943,7 @@ export default function App() {
     setCashReceivedUsd('');
     setVueltoEntregadoUsd('');
     setVueltoEntregadoBs('');
+    setCurrentCheckoutToken('V-SRV-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 1000));
     setShowPaymentModal(true);
   };
 
@@ -1476,6 +1488,7 @@ export default function App() {
     setCashReceivedUsd('');
     setVueltoEntregadoUsd('');
     setVueltoEntregadoBs('');
+    setCurrentCheckoutToken('V-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 1000));
     setShowPaymentModal(true);
   };
 
@@ -1592,6 +1605,8 @@ export default function App() {
 
   // Concretar Venta
   const handleConfirmSale = async () => {
+    if (isSubmittingSale) return;
+    setIsSubmittingSale(true);
     try {
       const items = serviceSale ? [
         {
@@ -1678,6 +1693,7 @@ export default function App() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            sale_number: currentCheckoutToken || undefined,
             items,
             payments,
             vuelto_usd: finalVueltoUsd,
@@ -1795,6 +1811,8 @@ export default function App() {
     } catch (error) {
       console.error('Error al procesar la venta:', error);
       alert('Ocurrió un error inesperado al procesar la venta.');
+    } finally {
+      setIsSubmittingSale(false);
     }
   };
   // Cargar Reporte
@@ -5664,15 +5682,25 @@ export default function App() {
               </button>
               <button
                 onClick={handleConfirmSale}
-                disabled={selectedPaymentKeys.length === 0}
+                disabled={selectedPaymentKeys.length === 0 || isSubmittingSale}
                 className={`flex-2 py-3.5 rounded-xl font-black text-base shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 ${
-                  selectedPaymentKeys.length === 0
+                  selectedPaymentKeys.length === 0 || isSubmittingSale
                     ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                     : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/20'
                 }`}
               >
-                <CheckCircle2 className="w-5 h-5" />
-                <span>{selectedPaymentKeys.length === 0 ? 'SELECCIONA FORMA DE PAGO' : 'CONFIRMAR Y GUARDAR'}</span>
+                {isSubmittingSale ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5" />
+                )}
+                <span>
+                  {isSubmittingSale
+                    ? 'PROCESANDO VENTA...'
+                    : selectedPaymentKeys.length === 0
+                    ? 'SELECCIONA FORMA DE PAGO'
+                    : 'CONFIRMAR Y GUARDAR'}
+                </span>
               </button>
             </div>
           </div>
