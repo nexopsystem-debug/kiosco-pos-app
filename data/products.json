@@ -364,7 +364,7 @@
     "name": "Glup Negro 1L",
     "category": "Bebidas",
     "price_usd": 1.2,
-    "stock": 1,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581420415.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 19,
+    "stock": 17,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
