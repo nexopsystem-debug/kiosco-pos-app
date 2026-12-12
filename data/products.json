@@ -103,7 +103,7 @@
     "name": "Caja Lucky Strike Verde",
     "category": "Cigarros",
     "price_usd": 4,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407139-1795576860369.jpg",
     "is_active": true
   },
@@ -913,7 +913,7 @@
     "name": "Coco Crunch Chocolate",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 0,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413586-1796169190651.jpg",
     "is_active": true
   },
