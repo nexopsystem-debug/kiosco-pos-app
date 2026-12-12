@@ -795,14 +795,15 @@ async function sendTelegramMessage(text, options = {}) {
 
   // Configuración de múltiples destinatarios (Chat IDs)
   // Soporta variables de entorno TELEGRAM_CHAT_IDS o TELEGRAM_CHAT_ID (separados por coma)
-  // Destinatarios oficiales predeterminados: 7827395871 y 9048550543
-  const defaultChats = ['7827395871', '9048550543'];
+  // Destinatarios oficiales: si está configurado en variables de entorno, se respeta estrictamente; si no, por defecto solo 7827395871
   const rawEnv = process.env.TELEGRAM_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || '';
   const parsedChats = rawEnv
     ? rawEnv.split(',').map(c => c.trim()).filter(Boolean)
     : [];
   
-  const allChatIds = Array.from(new Set([...defaultChats, ...parsedChats]));
+  const allChatIds = parsedChats.length > 0
+    ? Array.from(new Set(parsedChats))
+    : ['7827395871'];
 
   const results = await Promise.allSettled(
     allChatIds.map(async (chatId) => {
