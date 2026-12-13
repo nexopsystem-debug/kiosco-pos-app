@@ -1262,7 +1262,7 @@
   {
     "id": 155,
     "name": "Tabaco",
-    "category": "Snacks",
+    "category": "Cigarros",
     "price_usd": 0.4,
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000422695-1797138163469.jpg",
