@@ -1267,5 +1267,14 @@
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000422695-1797138163469.jpg",
     "is_active": true
+  },
+  {
+    "id": 156,
+    "name": "Shampoo",
+    "category": "Varios",
+    "price_usd": 1,
+    "stock": 20,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000422699-1797138377543.jpg",
+    "is_active": true
   }
 ]
