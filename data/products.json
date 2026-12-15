@@ -904,7 +904,7 @@
     "name": "Coco Crunch Chocolate",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 8,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413586-1796169190651.jpg",
     "is_active": true
   },
@@ -1266,6 +1266,15 @@
     "price_usd": 1,
     "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000422699-1797138377543.jpg",
+    "is_active": true
+  },
+  {
+    "id": 157,
+    "name": "Mini Marilu Vainilla",
+    "category": "Galletas",
+    "price_usd": 1.5,
+    "stock": 2,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424459-1797373754830.jpg",
     "is_active": true
   }
 ]
