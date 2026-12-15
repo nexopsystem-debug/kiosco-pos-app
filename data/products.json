@@ -1303,5 +1303,14 @@
     "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424471-1797376100782.jpg",
     "is_active": true
+  },
+  {
+    "id": 161,
+    "name": "Cigarros Lucky Strike Rojo Detallado",
+    "category": "Cigarros",
+    "price_usd": 0.3,
+    "stock": 100,
+    "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424475-1797376146852.jpg",
+    "is_active": true
   }
 ]
