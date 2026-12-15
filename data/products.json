@@ -634,7 +634,7 @@
     "name": "Bolibomba Fruta",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 19,
+    "stock": 18,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412676-1796083257655.jpg",
     "is_active": true
   },
@@ -904,7 +904,7 @@
     "name": "Coco Crunch Chocolate",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 7,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413586-1796169190651.jpg",
     "is_active": true
   },
@@ -1003,7 +1003,7 @@
     "name": "Raquety Queso",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 3,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413662-1796173477887.jpg",
     "is_active": true
   },
@@ -1138,7 +1138,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 60,
+    "stock": 59,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   },
