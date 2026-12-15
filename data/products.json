@@ -310,7 +310,7 @@
     "name": "Gatorade",
     "category": "Bebidas",
     "price_usd": 2.5,
-    "stock": 4,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795580132027.jpg",
     "is_active": true
   },
@@ -364,7 +364,7 @@
     "name": "Glup Negro 1L",
     "category": "Bebidas",
     "price_usd": 1.2,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581420415.jpg",
     "is_active": true
   },
@@ -1273,7 +1273,7 @@
     "name": "Mini Marilu Vainilla",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424459-1797373754830.jpg",
     "is_active": true
   },
