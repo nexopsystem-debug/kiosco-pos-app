@@ -904,7 +904,7 @@
     "name": "Coco Crunch Chocolate",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 6,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413586-1796169190651.jpg",
     "is_active": true
   },
@@ -1003,7 +1003,7 @@
     "name": "Raquety Queso",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 5,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413662-1796173477887.jpg",
     "is_active": true
   },
