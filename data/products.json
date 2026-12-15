@@ -679,7 +679,7 @@
     "name": "Pinguinos",
     "category": "Galletas",
     "price_usd": 0.5,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412707-1796084263074.jpg",
     "is_active": true
   },
