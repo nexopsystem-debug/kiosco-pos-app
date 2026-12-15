@@ -12,8 +12,8 @@
     "id": 4,
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
-    "price_usd": 0.8,
-    "stock": 19,
+    "price_usd": 0.9,
+    "stock": 24,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -301,7 +301,7 @@
     "name": "Coca-Cola Pequeña",
     "category": "Bebidas",
     "price_usd": 1.1,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579850602.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
