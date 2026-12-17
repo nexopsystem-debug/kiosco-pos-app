@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 66,
+    "stock": 65,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 42,
+    "stock": 39,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -661,7 +661,7 @@
     "name": "Yesquero",
     "category": "Varios",
     "price_usd": 0.8,
-    "stock": 4,
+    "stock": 25,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412705-1796084149626.jpg",
     "is_active": true
   },
@@ -787,7 +787,7 @@
     "name": "Caramelos de Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 22,
+    "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
     "is_active": true
   },
@@ -1156,7 +1156,7 @@
     "name": "Chistri Gregory Tocineta",
     "category": "Snacks",
     "price_usd": 0.6,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000415098-1796349441669.jpg",
     "is_active": true
   },
@@ -1291,7 +1291,7 @@
     "name": "Pepito Grande",
     "category": "Snacks",
     "price_usd": 1.8,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424457-1797373889249.jpg",
     "is_active": true
   },
