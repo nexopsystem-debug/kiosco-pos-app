@@ -903,7 +903,7 @@
     "id": 114,
     "name": "Coco Crunch Chocolate",
     "category": "Galletas",
-    "price_usd": 1.5,
+    "price_usd": 1.8,
     "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413586-1796169190651.jpg",
     "is_active": true
