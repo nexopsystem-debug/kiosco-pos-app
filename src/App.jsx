@@ -672,6 +672,7 @@ export default function App() {
 
   // Modales
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showCartDropdown, setShowCartDropdown] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [lastSaleData, setLastSaleData] = useState(null);
@@ -1478,6 +1479,7 @@ export default function App() {
 
   const handleOpenPayment = () => {
     if (totalItemsCount === 0) return;
+    setShowCartDropdown(false);
     setServiceSale(null);
     setPaymentMethods({
       divisas: { selected: false, amountUsd: '', amountBs: '' },
@@ -4351,28 +4353,230 @@ export default function App() {
       {/* 4. BARRA INFERIOR FIJA (SOLO EN MODO POS / VENTA)             */}
       {/* ============================================================ */}
       {activeTab === 'pos' && (
-        <footer className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-800 shadow-2xl px-3 py-2.5 sm:px-6">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2.5">
-            {/* Total Acumulado en Vivo */}
-            <div className="w-full md:w-auto flex items-center justify-between md:justify-start gap-4">
-              <div className="flex items-center gap-2">
-                <div className="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl border border-emerald-500/30">
-                  <ShoppingCart className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block leading-none">
-                    {totalItemsCount} {totalItemsCount === 1 ? 'producto' : 'productos'} seleccionados
-                  </span>
-                  <div className="flex items-baseline gap-2 mt-0.5">
-                    <span className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight leading-none">
-                      ${totalUsd.toFixed(2)}
+        <>
+          {/* Overlay para cerrar el desplegable al tocar fuera */}
+          {showCartDropdown && (
+            <div
+              className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px]"
+              onClick={() => setShowCartDropdown(false)}
+            />
+          )}
+
+          <footer className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-800 shadow-2xl px-3 py-2.5 sm:px-6">
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2.5 relative">
+              {/* Total Acumulado en Vivo */}
+              <div className="w-full md:w-auto flex items-center justify-between md:justify-start gap-4">
+                <div className="relative flex items-center gap-2">
+                  {/* Botón Carrito interactivo para abrir lista desplegable */}
+                  <button
+                    type="button"
+                    onClick={() => setShowCartDropdown(prev => !prev)}
+                    title="Ver productos seleccionados en el carrito"
+                    className={`p-2.5 rounded-xl border transition-all flex items-center justify-center relative cursor-pointer active:scale-95 ${
+                      showCartDropdown
+                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20'
+                        : totalItemsCount > 0
+                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30'
+                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                    }`}
+                  >
+                    <ShoppingCart className="w-6 h-6" />
+                    {totalItemsCount > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-slate-950 text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-in zoom-in-50">
+                        {totalItemsCount > 99 ? '99+' : totalItemsCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <div
+                    onClick={() => totalItemsCount > 0 && setShowCartDropdown(prev => !prev)}
+                    className={totalItemsCount > 0 ? "cursor-pointer select-none" : "select-none"}
+                  >
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold block leading-none">
+                      {totalItemsCount} {totalItemsCount === 1 ? 'producto' : 'productos'} seleccionados
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-slate-300 font-mono">
-                      ({totalBs.toLocaleString('es-VE')} Bs)
-                    </span>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      <span className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight leading-none">
+                        ${totalUsd.toFixed(2)}
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-300 font-mono">
+                        ({totalBs.toLocaleString('es-VE')} Bs)
+                      </span>
+                    </div>
                   </div>
+
+                  {/* ============================================================ */}
+                  {/* LISTA DESPLEGABLE FLOTANTE DE PRODUCTOS EN CARRITO           */}
+                  {/* ============================================================ */}
+                  {showCartDropdown && (
+                    <div className="absolute bottom-full left-0 mb-3 w-[92vw] max-w-sm sm:w-96 bg-slate-900/98 text-white border border-slate-700/80 shadow-2xl rounded-2xl p-4 z-50 backdrop-blur-xl animate-in slide-in-from-bottom-2 duration-200">
+                      {/* Header del Desplegable */}
+                      <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
+                            <ShoppingCart className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-black text-slate-100 leading-none">Productos en Carrito</h4>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {totalItemsCount} {totalItemsCount === 1 ? 'unidad seleccionada' : 'unidades seleccionadas'}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowCartDropdown(false)}
+                          className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                          title="Cerrar lista"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Lista de Productos */}
+                      {totalItemsCount === 0 ? (
+                        <div className="py-8 text-center space-y-2">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto border border-slate-700/50">
+                            <Package className="w-6 h-6" />
+                          </div>
+                          <p className="text-xs font-bold text-slate-300">El carrito está vacío</p>
+                          <p className="text-[11px] text-slate-500 max-w-[220px] mx-auto">
+                            Selecciona productos del catálogo para comenzar una venta.
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="max-h-60 sm:max-h-72 overflow-y-auto space-y-2.5 pr-1 divide-y divide-slate-800/60">
+                            {Object.entries(cart).map(([idStr, qty]) => {
+                              if (qty <= 0) return null;
+                              const id = parseInt(idStr, 10);
+                              const prod = products.find(p => p.id === id);
+                              if (!prod) return null;
+                              const itemTotalUsd = prod.price_usd * qty;
+                              const itemTotalBs = itemTotalUsd * exchangeRate;
+
+                              return (
+                                <div key={id} className="pt-2.5 first:pt-0 flex items-center justify-between gap-2">
+                                  {/* Info e Imagen */}
+                                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    {prod.image_url ? (
+                                      <img
+                                        src={prod.image_url}
+                                        alt={prod.name}
+                                        className="w-10 h-10 object-cover rounded-lg bg-slate-800 border border-slate-700/80 shrink-0"
+                                        onError={(e) => { e.target.style.display = 'none'; }}
+                                      />
+                                    ) : (
+                                      <div className="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-400 shrink-0">
+                                        <Package className="w-5 h-5" />
+                                      </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <h5 className="text-xs font-bold text-slate-200 truncate leading-tight" title={prod.name}>
+                                        {prod.name}
+                                      </h5>
+                                      <div className="flex items-baseline gap-1.5 mt-0.5">
+                                        <span className="text-[11px] font-mono font-bold text-emerald-400">
+                                          ${prod.price_usd.toFixed(2)}
+                                        </span>
+                                        <span className="text-[10px] font-mono text-slate-400">
+                                          c/u
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Controles de Cantidad y Subtotal */}
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex items-center bg-slate-800 border border-slate-700 rounded-lg p-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQuantity(id, -1)}
+                                        className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 rounded transition-colors active:scale-90"
+                                        title="Restar 1"
+                                      >
+                                        <Minus className="w-3 h-3" />
+                                      </button>
+                                      <span className="w-7 text-center font-mono font-bold text-xs text-white">
+                                        {qty}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQuantity(id, 1)}
+                                        className="w-6 h-6 flex items-center justify-center text-emerald-400 hover:text-emerald-300 hover:bg-slate-700 rounded transition-colors active:scale-90"
+                                        title="Sumar 1"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                      </button>
+                                    </div>
+
+                                    <div className="text-right min-w-[50px]">
+                                      <span className="text-xs font-black font-mono text-slate-100 block leading-none">
+                                        ${itemTotalUsd.toFixed(2)}
+                                      </span>
+                                      <span className="text-[10px] font-mono text-slate-400">
+                                        {itemTotalBs.toLocaleString('es-VE', { maximumFractionDigits: 0 })} Bs
+                                      </span>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setDirectQuantity(id, 0)}
+                                      className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-md transition-colors"
+                                      title="Quitar producto"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Footer del Desplegable */}
+                          <div className="mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-slate-400 font-semibold uppercase">Total acumulado:</span>
+                              <div className="text-right">
+                                <span className="text-base font-black font-mono text-emerald-400 block leading-none">
+                                  ${totalUsd.toFixed(2)}
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-300 font-bold">
+                                  ({totalBs.toLocaleString('es-VE')} Bs)
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  clearCart();
+                                }}
+                                className="px-3 py-2 bg-slate-800 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/30 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Vaciar</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowCartDropdown(false);
+                                  handleOpenPayment();
+                                }}
+                                className="flex-1 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-4 h-4 text-slate-950" />
+                                <span>CONFIRMAR COMPRA</span>
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
 
               {/* Botón rápido cancelar */}
               {totalItemsCount > 0 && (
@@ -4413,6 +4617,7 @@ export default function App() {
             </div>
           </div>
         </footer>
+        </>
       )}
 
       {/* ============================================================ */}
