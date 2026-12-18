@@ -192,7 +192,7 @@
     "id": 33,
     "name": "Chessetris Pequeño",
     "category": "Snacks",
-    "price_usd": 1.2,
+    "price_usd": 1.3,
     "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_placed_on_podium_52641-1795579345086.jpg",
     "is_active": true
