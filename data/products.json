@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 75,
+    "stock": 74,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -58,7 +58,7 @@
     "name": "Cigarros Belmont Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 79,
+    "stock": 78,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_product_packaging_de-1795584665497.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 85,
+    "stock": 83,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -130,7 +130,7 @@
     "name": "Caja de Bohem Rojo",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407144-1795576972983.jpg",
     "is_active": true
   },
@@ -148,7 +148,7 @@
     "name": "Caja de Universal",
     "category": "Cigarros",
     "price_usd": 2.8,
-    "stock": 13,
+    "stock": 12,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407142-1795577036664.jpg",
     "is_active": true
   },
@@ -274,7 +274,7 @@
     "name": "Jacks Chicharron",
     "category": "Snacks",
     "price_usd": 2.5,
-    "stock": 1,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_b4d32-1795579726016.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 3,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -607,7 +607,7 @@
     "name": "Maxcoco",
     "category": "Galletas",
     "price_usd": 0.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412677-1796083004763.jpg",
     "is_active": true
   },
@@ -741,7 +741,7 @@
     "id": 96,
     "name": "Condones Duoamo",
     "category": "Varios",
-    "price_usd": 1.2,
+    "price_usd": 1.5,
     "stock": 15,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961938-jpg_08ce067a-1796092345954.jpg",
     "is_active": true
@@ -814,7 +814,7 @@
     "name": "Caramelos Chao Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 40,
+    "stock": 38,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_6b5e65-1796094873584.jpg",
     "is_active": true
   },
@@ -886,7 +886,7 @@
     "name": "HALLS Negro",
     "category": "Caramelos",
     "price_usd": 1.1,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b12430d2-1796095623194.jpg",
     "is_active": true
   },
@@ -1030,7 +1030,7 @@
     "name": "Caramelos Mini Bum",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 51,
+    "stock": 48,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_scattered_on_podium_32-1796182899270.jpg",
     "is_active": true
   },
