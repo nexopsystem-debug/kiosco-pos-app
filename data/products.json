@@ -67,7 +67,7 @@
     "name": "Cigarros Pall Mall Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 92,
+    "stock": 91,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_in_product-1795584648166.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 4,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
