@@ -445,7 +445,7 @@
     "name": "Freegells Negro",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 18,
+    "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_97fb1-1795582165991.jpg",
     "is_active": true
   },
@@ -463,7 +463,7 @@
     "name": "Freegells Azul",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 19,
+    "stock": 20,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582207660.jpg",
     "is_active": true
   },
