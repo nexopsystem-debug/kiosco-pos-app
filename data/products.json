@@ -472,7 +472,7 @@
     "name": "Freegells Rosa",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 17,
+    "stock": 18,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582249374.jpg",
     "is_active": true
   },
@@ -886,7 +886,7 @@
     "name": "HALLS Negro",
     "category": "Caramelos",
     "price_usd": 1.1,
-    "stock": 3,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b12430d2-1796095623194.jpg",
     "is_active": true
   },
