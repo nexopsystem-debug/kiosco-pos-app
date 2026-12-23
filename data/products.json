@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 1,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 18,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 57,
+    "stock": 36,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 4,
-    "stock": 3,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -130,7 +130,7 @@
     "name": "Caja de Bohem Rojo",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407144-1795576972983.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
@@ -166,7 +166,7 @@
     "name": "Doritos Pequeño",
     "category": "Snacks",
     "price_usd": 1.4,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/doritos_bag_on_podium_82a9e5fc-1795579204947.jpg",
     "is_active": true
   },
@@ -238,7 +238,7 @@
     "name": "TOM Ajo Mediano",
     "category": "Snacks",
     "price_usd": 1.8,
-    "stock": 5,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579564207.jpg",
     "is_active": true
   },
@@ -247,7 +247,7 @@
     "name": "TOM Ajo Pequeño",
     "category": "Snacks",
     "price_usd": 0.5,
-    "stock": 48,
+    "stock": 46,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579593156.jpg",
     "is_active": true
   },
@@ -355,7 +355,7 @@
     "name": "Justy Durazno Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_45389-1795581386259.jpg",
     "is_active": true
   },
@@ -364,7 +364,7 @@
     "name": "Glup Negro 1L",
     "category": "Bebidas",
     "price_usd": 1.2,
-    "stock": 14,
+    "stock": 13,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581420415.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -436,7 +436,7 @@
     "name": "Cocosette",
     "category": "Galletas",
     "price_usd": 1.2,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582061399.jpg",
     "is_active": true
   },
@@ -544,7 +544,7 @@
     "name": "Coco Crunch",
     "category": "Galletas",
     "price_usd": 1.5,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408178-1795668180380.jpg",
     "is_active": true
   },
@@ -553,7 +553,7 @@
     "name": "AGOGÓ Azul",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408171-1795668300291.jpg",
     "is_active": true
   },
@@ -661,7 +661,7 @@
     "name": "Yesquero",
     "category": "Varios",
     "price_usd": 0.8,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412705-1796084149626.jpg",
     "is_active": true
   },
@@ -787,7 +787,7 @@
     "name": "Caramelos de Menta",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 11,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_da7ea5-1796093475058.jpg",
     "is_active": true
   },
@@ -796,7 +796,7 @@
     "name": "Caramelos Chao Fresa",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 30,
+    "stock": 29,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_stacked_on_podium_696a-1796093505582.jpg",
     "is_active": true
   },
@@ -841,7 +841,7 @@
     "name": "Chocolate CriCri",
     "category": "Chocolates",
     "price_usd": 1.8,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_b2162437-1796095044145.jpg",
     "is_active": true
   },
@@ -868,7 +868,7 @@
     "name": "HALLS Azul",
     "category": "Caramelos",
     "price_usd": 1.1,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_24068141-1796095572349.jpg",
     "is_active": true
   },
@@ -1111,7 +1111,7 @@
     "name": "Ruffles Pequeña",
     "category": "Snacks",
     "price_usd": 1.5,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413657-1796226936371.jpg",
     "is_active": true
   },
@@ -1138,7 +1138,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   },
@@ -1174,7 +1174,7 @@
     "name": "Chao Mentas",
     "category": "Caramelos",
     "price_usd": 0.7,
-    "stock": 18,
+    "stock": 17,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416083-1796439347618.jpg",
     "is_active": true
   },
@@ -1192,7 +1192,7 @@
     "name": "Mani Salado",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 18,
+    "stock": 17,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416735-1796505663886.jpg",
     "is_active": true
   },
@@ -1219,7 +1219,7 @@
     "name": "Papas Crustissimo Limon",
     "category": "Snacks",
     "price_usd": 1,
-    "stock": 7,
+    "stock": 6,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000416905-1796513452896.jpg",
     "is_active": true
   },
@@ -1300,7 +1300,7 @@
     "name": "Caja de Lucky Strike Azul",
     "category": "Cigarros",
     "price_usd": 4,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424471-1797376100782.jpg",
     "is_active": true
   },
@@ -1309,7 +1309,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 90,
+    "stock": 89,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424475-1797376146852.jpg",
     "is_active": true
   },
@@ -1318,7 +1318,7 @@
     "name": "Torta de Manzana",
     "category": "Ponqués",
     "price_usd": 2.7,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000427724-1797616443966.jpg",
     "is_active": true
   },
