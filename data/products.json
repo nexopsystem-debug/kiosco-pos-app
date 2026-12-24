@@ -40,7 +40,7 @@
     "name": "Cigarros Bohem Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 75,
+    "stock": 74,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_en_foto_produc-1795584694302.jpg",
     "is_active": true
   },
@@ -58,7 +58,7 @@
     "name": "Cigarros Belmont Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 54,
+    "stock": 53,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_product_packaging_de-1795584665497.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 23,
+    "stock": 100,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -112,7 +112,7 @@
     "name": "Caja de Belmont",
     "category": "Cigarros",
     "price_usd": 3.8,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407141-1795576897533.jpg",
     "is_active": true
   },
@@ -139,7 +139,7 @@
     "name": "Caja de Bohem Amarillo",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407143-1795577003477.jpg",
     "is_active": true
   },
@@ -148,7 +148,7 @@
     "name": "Caja de Universal",
     "category": "Cigarros",
     "price_usd": 2.8,
-    "stock": 16,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407142-1795577036664.jpg",
     "is_active": true
   },
@@ -157,7 +157,7 @@
     "name": "Doritos Grande",
     "category": "Snacks",
     "price_usd": 3.8,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/doritos_bag_on_podium_82a9e5fc-1795579163115.jpg",
     "is_active": true
   },
@@ -337,7 +337,7 @@
     "name": "Justy Manzana Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_4335b-1795581330547.jpg",
     "is_active": true
   },
@@ -355,7 +355,7 @@
     "name": "Justy Durazno Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 12,
+    "stock": 10,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_45389-1795581386259.jpg",
     "is_active": true
   },
@@ -364,7 +364,7 @@
     "name": "Glup Negro 1L",
     "category": "Bebidas",
     "price_usd": 1.2,
-    "stock": 11,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581420415.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 5,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -499,7 +499,7 @@
     "name": "Mentos Fruta",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_b8081-1795582823152.jpg",
     "is_active": true
   },
@@ -517,7 +517,7 @@
     "name": "Caja de Consul",
     "category": "Cigarros",
     "price_usd": 2.5,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/gemini_generated_image_yaoyvry-1795584569901.jpg",
     "is_active": true
   },
@@ -598,7 +598,7 @@
     "name": "Palitos",
     "category": "Galletas",
     "price_usd": 0.5,
-    "stock": 15,
+    "stock": 14,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412674-1796082977334.jpg",
     "is_active": true
   },
@@ -661,7 +661,7 @@
     "name": "Yesquero",
     "category": "Varios",
     "price_usd": 0.8,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412705-1796084149626.jpg",
     "is_active": true
   },
@@ -697,7 +697,7 @@
     "name": "Cheesetris Mediano",
     "category": "Snacks",
     "price_usd": 2.5,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962015-png_2a4e94b1-1796092149536.jpg",
     "is_active": true
   },
@@ -706,7 +706,7 @@
     "name": "Chimo Tigrito Amarillo",
     "category": "Cigarros",
     "price_usd": 1,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090961984-jpg_cd483f51-1796092205703.jpg",
     "is_active": true
   },
@@ -769,7 +769,7 @@
     "name": "Flaquito",
     "category": "Galletas",
     "price_usd": 1,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1796090962026-jpg_c0bd2514-1796092519028.jpg",
     "is_active": true
   },
@@ -823,7 +823,7 @@
     "name": "Trululu Aros",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 45,
+    "stock": 43,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_bea26c-1796094909207.jpg",
     "is_active": true
   },
@@ -1138,7 +1138,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 2,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   },
