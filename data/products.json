@@ -778,7 +778,7 @@
     "name": "Pirulin",
     "category": "Galletas",
     "price_usd": 0.8,
-    "stock": 7,
+    "stock": 0,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/image-png_560988a2-1796092873249.jpg",
     "is_active": true
   },
