@@ -31,7 +31,7 @@
     "name": "Cigarros Universal Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 63,
+    "stock": 62,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/replacing_packaging_design_in_-1795584713365.jpg",
     "is_active": true
   },
@@ -796,7 +796,7 @@
     "name": "Caramelos Chao Fresa",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 28,
+    "stock": 27,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_stacked_on_podium_696a-1796093505582.jpg",
     "is_active": true
   },
@@ -823,7 +823,7 @@
     "name": "Trululu Aros",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 43,
+    "stock": 39,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/items_stacked_on_podium_bea26c-1796094909207.jpg",
     "is_active": true
   },
@@ -1300,7 +1300,7 @@
     "name": "Caja de Lucky Strike Azul",
     "category": "Cigarros",
     "price_usd": 4,
-    "stock": 1,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000424471-1797376100782.jpg",
     "is_active": true
   },
