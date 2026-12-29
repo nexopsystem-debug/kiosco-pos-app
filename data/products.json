@@ -184,7 +184,7 @@
     "name": "Takis Fuego",
     "category": "Snacks",
     "price_usd": 1.2,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_podium_on_backgroun-1795579273238.jpg",
     "is_active": true
   },
@@ -238,7 +238,7 @@
     "name": "TOM Ajo Mediano",
     "category": "Snacks",
     "price_usd": 1.8,
-    "stock": 20,
+    "stock": 19,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795579564207.jpg",
     "is_active": true
   },
@@ -337,7 +337,7 @@
     "name": "Justy Manzana Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_4335b-1795581330547.jpg",
     "is_active": true
   },
@@ -526,7 +526,7 @@
     "name": "Flips Chocolate Pequeño",
     "category": "Galletas",
     "price_usd": 0.9,
-    "stock": 1,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000408179-1795668021531.jpg",
     "is_active": true
   },
@@ -1003,7 +1003,7 @@
     "name": "Raquety Queso",
     "category": "Snacks",
     "price_usd": 0.8,
-    "stock": 3,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413662-1796173477887.jpg",
     "is_active": true
   },
