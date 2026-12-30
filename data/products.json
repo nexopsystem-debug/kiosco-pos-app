@@ -255,8 +255,8 @@
     "id": 40,
     "name": "TOM Picante y Limón Mediano",
     "category": "Snacks",
-    "price_usd": 1.8,
-    "stock": 0,
+    "price_usd": 2,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_white_p-1795579640516.jpg",
     "is_active": true
   },
