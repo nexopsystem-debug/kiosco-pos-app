@@ -264,7 +264,7 @@
     "id": 41,
     "name": "TOM Picante y Limón Familiar",
     "category": "Snacks",
-    "price_usd": 3,
+    "price_usd": 2.9,
     "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_photography_on_white_p-1795579640516.jpg",
     "is_active": true
