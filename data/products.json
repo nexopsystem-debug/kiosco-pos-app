@@ -13,7 +13,7 @@
     "name": "Agua Mineral Heleal Pequeña",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 16,
+    "stock": 13,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c6a29-1795580092336.jpg",
     "is_active": true
   },
@@ -76,7 +76,7 @@
     "name": "Cigarros Lucky Strike Verde Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 87,
+    "stock": 86,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/reemplazar_caja_de_empaque_9d3-1795584633154.jpg",
     "is_active": true
   },
@@ -85,7 +85,7 @@
     "name": "Cigarros Lucky Strike Rojo Detallado",
     "category": "Cigarros",
     "price_usd": 0.3,
-    "stock": 93,
+    "stock": 92,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/cigarettes_displayed_on_podium-1795584612679.jpg",
     "is_active": true
   },
@@ -94,7 +94,7 @@
     "name": "Caja de Lucky Strike Rojo",
     "category": "Cigarros",
     "price_usd": 4,
-    "stock": 4,
+    "stock": 3,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000407138-1795576816948.jpg",
     "is_active": true
   },
@@ -373,7 +373,7 @@
     "name": "Glup Negro Pequeño",
     "category": "Bebidas",
     "price_usd": 1,
-    "stock": 8,
+    "stock": 7,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581466467.jpg",
     "is_active": true
   },
@@ -391,7 +391,7 @@
     "name": "Glup Fresh Pequeño",
     "category": "Bebidas",
     "price_usd": 0.9,
-    "stock": 1,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795581814434.jpg",
     "is_active": true
   },
@@ -436,7 +436,7 @@
     "name": "Cocosette",
     "category": "Galletas",
     "price_usd": 1.2,
-    "stock": 1,
+    "stock": 2,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582061399.jpg",
     "is_active": true
   },
@@ -481,7 +481,7 @@
     "name": "Freegells Vita C",
     "category": "Caramelos",
     "price_usd": 0.9,
-    "stock": 10,
+    "stock": 9,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/product_on_studio_podium_c9157-1795582263800.jpg",
     "is_active": true
   },
@@ -490,7 +490,7 @@
     "name": "Bolibomba Menta",
     "category": "Chicles",
     "price_usd": 0.6,
-    "stock": 9,
+    "stock": 8,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/studio_product_photography_on_-1795582510157.jpg",
     "is_active": true
   },
@@ -607,7 +607,7 @@
     "name": "Maxcoco",
     "category": "Galletas",
     "price_usd": 0.8,
-    "stock": 3,
+    "stock": 1,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000412677-1796083004763.jpg",
     "is_active": true
   },
@@ -796,7 +796,7 @@
     "name": "Caramelos Chao Fresa",
     "category": "Caramelos",
     "price_usd": 0.1,
-    "stock": 5,
+    "stock": 4,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/candies_stacked_on_podium_696a-1796093505582.jpg",
     "is_active": true
   },
@@ -1111,7 +1111,7 @@
     "name": "Ruffles Pequeña",
     "category": "Snacks",
     "price_usd": 1.5,
-    "stock": 6,
+    "stock": 5,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000413657-1796226936371.jpg",
     "is_active": true
   },
@@ -1138,7 +1138,7 @@
     "name": "Cigarros Consul Detallado",
     "category": "Cigarros",
     "price_usd": 0.2,
-    "stock": 94,
+    "stock": 87,
     "image_url": "https://raw.githubusercontent.com/nexopsystem-debug/kiosco-pos-app/main/public/uploads/1000414193-1796242283042.jpg",
     "is_active": true
   },
